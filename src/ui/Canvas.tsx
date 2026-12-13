@@ -69,9 +69,9 @@ export function Canvas({ palette, label }: { palette: Palette; label: string }) 
     resize();
 
     const unsubscribe = editor.onRender(schedule);
-    editor.canvasFocus = () => canvas.focus({ preventScroll: true });
+    editor.setFocusTarget(() => canvas.focus({ preventScroll: true }));
     return () => {
-      editor.canvasFocus = null;
+      editor.setFocusTarget(null);
       observer.disconnect();
       unsubscribe();
       cancelAnimationFrame(frame);

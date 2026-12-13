@@ -54,7 +54,7 @@ export function TextEditor() {
 
   const finish = () => {
     editor.commitEditing();
-    editor.canvasFocus?.();
+    editor.focus();
   };
 
   return (

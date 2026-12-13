@@ -37,6 +37,8 @@ export interface EditorState {
   selection: Shape[];
   zoom: number;
   editing: string | null;
+  /** A press-drag is under way: floating panels step aside. */
+  dragging: boolean;
   canUndo: boolean;
   canRedo: boolean;
   settings: Settings;
@@ -90,7 +92,15 @@ export class Editor {
   };
 
   /** Set by the canvas: gives the keyboard back to the board after typing. */
-  canvasFocus: (() => void) | null = null;
+  private focusCanvas: (() => void) | null = null;
+
+  setFocusTarget(focus: (() => void) | null) {
+    this.focusCanvas = focus;
+  }
+
+  focus() {
+    this.focusCanvas?.();
+  }
 
   private tools: Record<ToolName, Tool>;
   private active: Tool | null = null;
@@ -132,6 +142,7 @@ export class Editor {
         selection: this.selected(),
         zoom: this.camera.zoom,
         editing: this.editing,
+        dragging: this.active !== null,
         canUndo: this.history.canUndo,
         canRedo: this.history.canRedo,
         settings: this.settings,
@@ -401,7 +412,7 @@ export class Editor {
     this.commitEditing();
     this.active = this.toolFor(e);
     this.active.down(e);
-    this.render();
+    this.changed();
   }
 
   pointerMove(e: PointerInput) {
