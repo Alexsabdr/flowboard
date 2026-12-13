@@ -93,14 +93,51 @@ export function Canvas({ palette, label }: { palette: Palette; label: string }) 
         button: e.button,
       };
     };
+    // touch: one finger uses the tool, two fingers pan and pinch
+    const touches = new Map<number, { x: number; y: number }>();
+    let pinch: { distance: number; center: { x: number; y: number } } | null = null;
+    const pinchState = () => {
+      const [a, b] = [...touches.values()];
+      return { distance: Math.hypot(a.x - b.x, a.y - b.y), center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+    };
+
     const down = (e: PointerEvent) => {
       if (e.button === 2) return;
+      if (e.pointerType === 'touch') {
+        touches.set(e.pointerId, input(e).screen);
+        if (touches.size === 2) {
+          // a second finger turns whatever the first one started into a pinch
+          editor.cancelGesture();
+          pinch = pinchState();
+          return;
+        }
+        if (touches.size > 2) return;
+      }
       canvas.setPointerCapture(e.pointerId);
       canvas.focus({ preventScroll: true });
       editor.pointerDown(input(e));
     };
-    const move = (e: PointerEvent) => editor.pointerMove(input(e));
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' && touches.has(e.pointerId)) {
+        touches.set(e.pointerId, input(e).screen);
+        if (pinch && touches.size === 2) {
+          const next = pinchState();
+          editor.panBy(next.center.x - pinch.center.x, next.center.y - pinch.center.y);
+          editor.zoomBy(next.distance / pinch.distance, next.center);
+          pinch = next;
+          return;
+        }
+      }
+      editor.pointerMove(input(e));
+    };
     const up = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        touches.delete(e.pointerId);
+        if (pinch) {
+          if (touches.size < 2) pinch = null;
+          return;
+        }
+      }
       if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
       editor.pointerUp(input(e));
     };

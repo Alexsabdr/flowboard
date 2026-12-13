@@ -464,6 +464,13 @@ export class Editor {
     this.changed();
   }
 
+  /** Drops a press in progress without finishing it: a second finger came down. */
+  cancelGesture() {
+    this.active?.cancel();
+    this.active = null;
+    this.changed();
+  }
+
   pointerLeave() {
     this.pointer = null;
     this.hover = null;
