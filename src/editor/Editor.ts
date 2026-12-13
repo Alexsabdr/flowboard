@@ -198,7 +198,13 @@ export class Editor {
   shapesIn(area: Box): Shape[] {
     const ids = this.index.query(area);
     for (const id of this.connectors) ids.add(id);
-    return this.doc.shapes().filter((s) => ids.has(s.id));
+    // sort just the few found, rather than filtering the whole board's list
+    const found: Shape[] = [];
+    for (const id of ids) {
+      const s = this.doc.get(id);
+      if (s) found.push(s);
+    }
+    return found.sort((a, b) => a.z - b.z || (a.id < b.id ? -1 : 1));
   }
 
   /** The topmost shape under a sheet point. Tolerance is a few screen pixels, whatever the zoom. */
