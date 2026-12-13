@@ -10,6 +10,7 @@ import type { Scheme } from '@/lib/scheme';
 import { ago, plural } from '@/lib/time';
 import { DARK, LIGHT } from '@/render/palette';
 import { Icon } from '@/ui/Icon';
+import { Logo } from '@/ui/Logo';
 import { Thumbnail } from '@/ui/Thumbnail';
 import styles from './Boards.module.css';
 
@@ -63,9 +64,7 @@ export function Boards({ scheme, setScheme }: { scheme: Scheme; setScheme: (s: S
     <div className={styles.page}>
       <header className={styles.head}>
         <div className={styles.brand}>
-          <span className={styles.mark} aria-hidden>
-            ◇
-          </span>
+          <Logo size={30} />
           Flowboard
         </div>
         <button

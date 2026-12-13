@@ -23,17 +23,6 @@
   letter-spacing: -0.02em;
 }
 
-.mark {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--navy);
-  color: var(--accent);
-  font-size: 17px;
-}
-
 .scheme {
   display: grid;
   place-items: center;

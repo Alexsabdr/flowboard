@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { initials, type Identity } from '@/lib/identity';
 import type { Scheme } from '@/lib/scheme';
 import { Icon } from './Icon';
+import { Logo } from './Logo';
 import { Popover } from './Popover';
 import { serializeBoard } from '@/model/boardFile';
 import { downloadBlob, fileName } from '@/lib/files';
@@ -110,9 +111,7 @@ export function TopBar({
         <a href="#/" className={styles.home} aria-label="Все доски" title="Все доски">
           <Icon name="back" />
         </a>
-        <span className={styles.logo} aria-hidden>
-          ◇
-        </span>
+        <Logo size={24} />
         <Title title={title} onRename={onRename} />
         <span className={styles.count}>{count}</span>
       </header>
