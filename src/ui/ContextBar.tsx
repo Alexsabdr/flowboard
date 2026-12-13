@@ -4,7 +4,7 @@ import { FILLS, INK, isBlock } from '@/model/types';
 import { shapeBounds } from '@/render/draw';
 import { Icon, type IconName } from './Icon';
 import { Popover } from './Popover';
-import { useEditor, useEditorState } from './useEditor';
+import { useEditor, useEditorState, usePalette } from './useEditor';
 import styles from './ContextBar.module.css';
 
 const INK_NAMES: Record<string, string> = {
@@ -37,12 +37,14 @@ const SIZES = [
 ];
 
 function Swatch({ color, ring }: { color: string; ring?: boolean }) {
+  const palette = usePalette();
+  const shown = color === 'transparent' ? undefined : palette.tone(color);
   return (
     <span
       className={styles.swatch}
       data-none={color === 'transparent' || undefined}
       data-ring={ring || undefined}
-      style={{ background: color === 'transparent' ? undefined : color }}
+      style={{ background: shown }}
     />
   );
 }
@@ -104,13 +106,7 @@ export function ContextBar() {
   const fill = (fillable[0] ?? first).fill;
 
   return (
-    <div
-      className={styles.bar}
-      style={{ left: x, top: y }}
-      role="toolbar"
-      aria-label="Свойства выделенного"
-     
-    >
+    <div className={styles.bar} style={{ left: x, top: y }} role="toolbar" aria-label="Свойства выделенного">
       {locked ? (
         <>
           <span className={styles.note}>Закреплено</span>

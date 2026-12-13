@@ -8,7 +8,7 @@ import { Canvas } from '@/ui/Canvas';
 import { ContextBar } from '@/ui/ContextBar';
 import { TextEditor } from '@/ui/TextEditor';
 import { Toolbar } from '@/ui/Toolbar';
-import { EditorContext } from '@/ui/useEditor';
+import { EditorContext, PaletteContext } from '@/ui/useEditor';
 import { Zoom } from '@/ui/Zoom';
 import { TopBar } from '@/ui/TopBar';
 import styles from './BoardScreen.module.css';
@@ -91,21 +91,23 @@ export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Sch
 
   return (
     <EditorContext.Provider value={board.editor}>
-      <main className={styles.screen}>
-        <h1 className="visually-hidden">{board.meta.title}</h1>
-        <Canvas palette={palette} label={`Доска «${board.meta.title}»`} />
-        <TextEditor />
-        <TopBar
-          title={board.meta.title}
-          onRename={(title) => update({ title })}
-          identity={identity}
-          scheme={scheme}
-          setScheme={setScheme}
-        />
-        <Toolbar />
-        <ContextBar />
-        <Zoom />
-      </main>
+      <PaletteContext.Provider value={palette}>
+        <main className={styles.screen}>
+          <h1 className="visually-hidden">{board.meta.title}</h1>
+          <Canvas palette={palette} label={`Доска «${board.meta.title}»`} />
+          <TextEditor />
+          <TopBar
+            title={board.meta.title}
+            onRename={(title) => update({ title })}
+            identity={identity}
+            scheme={scheme}
+            setScheme={setScheme}
+          />
+          <Toolbar />
+          <ContextBar />
+          <Zoom />
+        </main>
+      </PaletteContext.Provider>
     </EditorContext.Provider>
   );
 }
