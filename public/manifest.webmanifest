@@ -1,0 +1,10 @@
+{
+  "name": "Flowboard — доска для схем",
+  "short_name": "Flowboard",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3efe6",
+  "theme_color": "#1f3a5f",
+  "lang": "ru",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
