@@ -1,0 +1,128 @@
+.bar {
+  position: absolute;
+  z-index: 12;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-pop);
+  animation: rise 0.16s ease-out;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.btn,
+.pick,
+.option {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.btn:hover,
+.pick:hover,
+.option:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.btn[aria-pressed='true'],
+.option[aria-pressed='true'] {
+  background: var(--navy);
+  color: var(--navy-ink);
+}
+
+.pick[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.btn[data-danger]:hover {
+  color: var(--danger);
+}
+
+.sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--line-strong);
+}
+
+.swatch {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.swatch[data-ring] {
+  box-shadow: none;
+}
+
+/* "no fill": a crossed-out circle */
+.swatch[data-none] {
+  background: linear-gradient(135deg, transparent 45%, var(--danger) 45% 55%, transparent 55%);
+}
+
+.size {
+  font: 600 13px var(--font);
+  letter-spacing: -0.02em;
+}
+
+.palette {
+  display: grid;
+  grid-template-columns: repeat(4, 34px);
+  gap: 4px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 34px);
+  gap: 2px;
+}
+
+.column {
+  display: grid;
+  gap: 6px;
+}
+
+.row {
+  display: flex;
+  gap: 4px;
+}
+
+.option {
+  display: flex;
+  gap: 6px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  padding: 0 10px;
+}
+
+.weight {
+  display: block;
+  width: 18px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.note {
+  padding: 0 8px 0 10px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
