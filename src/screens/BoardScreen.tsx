@@ -13,18 +13,24 @@ import { EditorContext, PaletteContext, useEditorState } from '@/ui/useEditor';
 import { Zoom } from '@/ui/Zoom';
 import { Minimap } from '@/ui/Minimap';
 import { Shortcuts } from '@/ui/Shortcuts';
+import { Find } from '@/ui/Find';
 import { TopBar } from '@/ui/TopBar';
 import styles from './BoardScreen.module.css';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** Keyboard and clipboard for the whole page while a board is open; text fields keep their own keys. */
-function useBoardKeys(editor: Editor | null, onHelp: () => void) {
+function useBoardKeys(editor: Editor | null, onHelp: () => void, onFind: () => void) {
   useEffect(() => {
     if (!editor) return;
     const typing = (t: EventTarget | null) =>
       t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     const down = (e: KeyboardEvent) => {
+      if ((isMac ? e.metaKey : e.ctrlKey) && e.code === 'KeyF') {
+        e.preventDefault();
+        onFind();
+        return;
+      }
       if (typing(e.target)) return;
       if (e.key === '?') {
         e.preventDefault();
@@ -74,7 +80,7 @@ function useBoardKeys(editor: Editor | null, onHelp: () => void) {
       window.removeEventListener('cut', copy);
       window.removeEventListener('paste', paste);
     };
-  }, [editor, onHelp]);
+  }, [editor, onHelp, onFind]);
 }
 
 function MinimapToggle() {
@@ -89,7 +95,9 @@ export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Sch
   const palette = useMemo(() => (scheme === 'dark' ? DARK : LIGHT), [scheme]);
   const [help, setHelp] = useState(false);
   const openHelp = useCallback(() => setHelp(true), []);
-  useBoardKeys(editor, openHelp);
+  const [find, setFind] = useState(false);
+  const openFind = useCallback(() => setFind(true), []);
+  useBoardKeys(editor, openHelp, openFind);
 
   useEffect(() => {
     if (board.status === 'ready') document.title = `${board.meta.title} — Flowboard`;
@@ -120,6 +128,7 @@ export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Sch
             onHelp={openHelp}
           />
           {help && <Shortcuts onClose={() => setHelp(false)} />}
+          {find && <Find onClose={() => setFind(false)} />}
           <Toolbar />
           <ContextBar />
           <ContextMenu />

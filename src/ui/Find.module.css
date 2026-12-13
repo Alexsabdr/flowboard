@@ -1,0 +1,62 @@
+.find {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 46px;
+  padding: 4px 4px 4px 12px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: var(--shadow-pop);
+  color: var(--ink-faint);
+}
+
+.input {
+  width: 220px;
+  padding: 6px;
+  border: none;
+  background: transparent;
+  outline: none;
+  color: var(--ink);
+}
+
+.count {
+  min-width: 52px;
+  font: 500 11.5px var(--mono);
+  text-align: right;
+  margin-right: 4px;
+}
+
+.btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+}
+
+@media (max-width: 640px) {
+  .find {
+    top: 70px;
+  }
+
+  .input {
+    width: 140px;
+  }
+}
