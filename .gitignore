@@ -1,0 +1,15 @@
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+test-results/
+playwright-report/
+
+.env.local
+.claude/
