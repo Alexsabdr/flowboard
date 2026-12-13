@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { newId } from '@/model/ids';
 import { deleteBoard, listBoards, loadContent, saveBoard, saveContent, type BoardMeta } from '@/model/storage';
 import { TEMPLATES, type Template } from '@/model/templates';
+import { BoardFileError, parseBoard } from '@/model/boardFile';
+import { Doc } from '@/model/doc';
+import { pickTextFile } from '@/lib/files';
 import { boardHref, go } from '@/lib/route';
 import type { Scheme } from '@/lib/scheme';
 import { ago, plural } from '@/lib/time';
@@ -20,9 +23,29 @@ async function createFrom(template: Template) {
   go(boardHref(id));
 }
 
+/** A board from a saved file: its shapes become edits of a new document, like any other board. */
+async function openFile(): Promise<string | null> {
+  const text = await pickTextFile('.json,application/json');
+  if (text === null) return null;
+  try {
+    const { title, shapes } = parseBoard(text);
+    const doc = new Doc('file');
+    doc.update(shapes.map(({ id, ...fields }) => ({ id, fields })));
+    const id = newId(8);
+    const now = Date.now();
+    await saveContent(id, doc.snapshot());
+    await saveBoard({ id, title, createdAt: now, updatedAt: now, shapes: shapes.length });
+    go(boardHref(id));
+    return null;
+  } catch (e) {
+    return e instanceof BoardFileError ? e.message : 'Не получилось прочитать файл.';
+  }
+}
+
 export function Boards({ scheme, setScheme }: { scheme: Scheme; setScheme: (s: Scheme) => void }) {
   const [boards, setBoards] = useState<BoardMeta[] | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const palette = useMemo(() => (scheme === 'dark' ? DARK : LIGHT), [scheme]);
 
   useEffect(() => {
@@ -69,9 +92,19 @@ export function Boards({ scheme, setScheme }: { scheme: Scheme; setScheme: (s: S
         </section>
 
         <section aria-labelledby="new">
-          <h2 id="new" className={styles.label}>
-            Новая доска
-          </h2>
+          <div className={styles.labelRow}>
+            <h2 id="new" className={styles.label}>
+              Новая доска
+            </h2>
+            <button type="button" className={styles.open} onClick={async () => setFileError(await openFile())}>
+              <Icon name="upload" size={16} /> Открыть файл доски
+            </button>
+          </div>
+          {fileError && (
+            <p className={styles.error} role="alert">
+              {fileError}
+            </p>
+          )}
           <ul className={styles.templates}>
             {TEMPLATES.map((t) => (
               <li key={t.id}>

@@ -232,3 +232,35 @@
     opacity: 1;
   }
 }
+
+.labelRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.open {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.open:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.error {
+  margin: -4px 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--danger);
+}
