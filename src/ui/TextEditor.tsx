@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { toScreen } from '@/geometry/camera';
+import { routeConnector, routeMiddle } from '@/geometry/connector';
 import { FONT } from '@/render/draw';
 import { LINE_HEIGHT } from '@/render/text';
 import { useEditor, useEditorState } from './useEditor';
@@ -41,8 +42,18 @@ export function TextEditor() {
 
   const style: React.CSSProperties = isLine
     ? (() => {
-        const p = toScreen(editor.camera, editor.pointer ?? { x: shape.x, y: shape.y });
-        return { left: p.x - 90, top: p.y - 18, width: 180, height: fontSize * 1.8 };
+        // a line's label is typed where it will be drawn: at the middle of the route
+        const p = toScreen(editor.camera, routeMiddle(routeConnector(shape, editor.lookup)));
+        const h = fontSize * 1.8;
+        return {
+          left: p.x - 90,
+          top: p.y - h / 2,
+          width: 180,
+          height: h,
+          padding: 0,
+          background: 'var(--sheet)',
+          borderRadius: 4,
+        };
       })()
     : {
         left: topLeft.x,
