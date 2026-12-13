@@ -37,15 +37,15 @@ export function Toolbar() {
               type="button"
               className={styles.tool}
               aria-pressed={tool === t.tool}
+              aria-label={t.label}
               aria-keyshortcuts={t.key}
               onClick={() => editor.setTool(t.tool)}
             >
               <Icon name={t.icon} />
-              <span className={styles.tip} role="tooltip">
+              <span className={styles.tip} aria-hidden>
                 {t.label}
                 <kbd>{t.key}</kbd>
               </span>
-              <span className="visually-hidden">{t.label}</span>
             </button>
           ))}
         </div>
