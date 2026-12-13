@@ -14,6 +14,7 @@ import { Zoom } from '@/ui/Zoom';
 import { Minimap } from '@/ui/Minimap';
 import { Shortcuts } from '@/ui/Shortcuts';
 import { Find } from '@/ui/Find';
+import { Announcer } from '@/ui/Announcer';
 import { TopBar } from '@/ui/TopBar';
 import styles from './BoardScreen.module.css';
 
@@ -132,6 +133,7 @@ export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Sch
           <Toolbar />
           <ContextBar />
           <ContextMenu />
+          <Announcer />
           <Zoom />
           <MinimapToggle />
         </main>
