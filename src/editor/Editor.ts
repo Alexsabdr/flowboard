@@ -349,7 +349,10 @@ export class Editor {
   // —— camera ——————————————————————————————————————————————————————
 
   setSize(width: number, height: number) {
+    const first = this.size.width === 0 && width > 0;
     this.size = { width, height };
+    // a board opens showing all of itself, not wherever the sheet's origin happens to be
+    if (first && this.doc.shapes().length) this.zoomToFit();
     this.render();
   }
 
