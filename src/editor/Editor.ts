@@ -29,6 +29,7 @@ export interface Style {
 export interface Settings {
   grid: boolean;
   snap: boolean;
+  minimap: boolean;
 }
 
 /** What the React side shows: a new object whenever any of it changes, so it works with useSyncExternalStore. */
@@ -81,7 +82,7 @@ export class Editor {
   peers: Peer[] = [];
   pointer: Vec | null = null;
   cursor = 'default';
-  settings: Settings = { grid: true, snap: true };
+  settings: Settings = { grid: true, snap: true, minimap: true };
   style: Style = {
     stroke: INK.graphite,
     fill: FILLS.paper,

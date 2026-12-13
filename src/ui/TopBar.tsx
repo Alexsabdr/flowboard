@@ -116,6 +116,15 @@ export function TopBar({
                 <Icon name="magnet" /> Привязка и направляющие
                 <span className={styles.check} />
               </button>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={settings.minimap}
+                onClick={() => editor.setSettings({ minimap: !settings.minimap })}
+              >
+                <Icon name="layers" /> Мини-карта
+                <span className={styles.check} />
+              </button>
               <hr />
               <button
                 type="button"

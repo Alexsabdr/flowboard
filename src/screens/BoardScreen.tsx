@@ -8,8 +8,9 @@ import { Canvas } from '@/ui/Canvas';
 import { ContextBar } from '@/ui/ContextBar';
 import { TextEditor } from '@/ui/TextEditor';
 import { Toolbar } from '@/ui/Toolbar';
-import { EditorContext, PaletteContext } from '@/ui/useEditor';
+import { EditorContext, PaletteContext, useEditorState } from '@/ui/useEditor';
 import { Zoom } from '@/ui/Zoom';
+import { Minimap } from '@/ui/Minimap';
 import { TopBar } from '@/ui/TopBar';
 import styles from './BoardScreen.module.css';
 
@@ -69,6 +70,11 @@ function useBoardKeys(editor: Editor | null) {
   }, [editor]);
 }
 
+function MinimapToggle() {
+  const { settings } = useEditorState();
+  return settings.minimap ? <Minimap /> : null;
+}
+
 export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Scheme; setScheme: (s: Scheme) => void }) {
   const [identity] = useState(loadIdentity);
   const [board, update] = useBoard(id, identity);
@@ -106,6 +112,7 @@ export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Sch
           <Toolbar />
           <ContextBar />
           <Zoom />
+          <MinimapToggle />
         </main>
       </PaletteContext.Provider>
     </EditorContext.Provider>
