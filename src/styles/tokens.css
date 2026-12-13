@@ -1,0 +1,50 @@
+/*
+ * A drafting table: warm paper, graphite ink, one orange for "this is selected / this is live".
+ * Everything the canvas cannot read from CSS lives in render/palette.ts and mirrors these values.
+ */
+:root {
+  --sheet: #f3efe6;
+  --panel: #fffdf8;
+  --panel-raised: #ffffff;
+  --ink: #26303b;
+  --ink-soft: #5b6672;
+  --ink-faint: #8d96a0;
+  --line: rgba(38, 48, 59, 0.13);
+  --line-strong: rgba(38, 48, 59, 0.24);
+  --accent: #e0703a;
+  --accent-ink: #b4501f;
+  --accent-soft: rgba(224, 112, 58, 0.12);
+  --navy: #1f3a5f;
+  --navy-ink: #f3efe6;
+  --danger: #b8402f;
+  --shadow: 0 1px 0 rgba(38, 48, 59, 0.04), 0 6px 20px -8px rgba(60, 45, 20, 0.22);
+  --shadow-pop: 0 2px 0 rgba(38, 48, 59, 0.04), 0 18px 40px -16px rgba(60, 45, 20, 0.35);
+
+  --font: 'Onest Variable', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --radius: 10px;
+  --radius-sm: 7px;
+
+  color-scheme: light;
+}
+
+:root[data-scheme='dark'] {
+  --sheet: #16191e;
+  --panel: #1f2329;
+  --panel-raised: #262b32;
+  --ink: #d9dde3;
+  --ink-soft: #a1a9b3;
+  --ink-faint: #6f7883;
+  --line: rgba(225, 220, 205, 0.1);
+  --line-strong: rgba(225, 220, 205, 0.2);
+  --accent: #f08a52;
+  --accent-ink: #f6a679;
+  --accent-soft: rgba(240, 138, 82, 0.14);
+  --navy: #86aee6;
+  --navy-ink: #10141a;
+  --danger: #ee7b68;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 8px 24px -10px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 2px 0 rgba(0, 0, 0, 0.3), 0 20px 44px -16px rgba(0, 0, 0, 0.75);
+
+  color-scheme: dark;
+}
