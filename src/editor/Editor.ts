@@ -360,8 +360,16 @@ export class Editor {
 
   // —— camera ——————————————————————————————————————————————————————
 
+  /** A camera remembered from the last visit: the board reopens where you left it, not fitted. */
+  private restored = false;
+
+  restoreCamera(camera: Camera) {
+    this.camera = camera;
+    this.restored = true;
+  }
+
   setSize(width: number, height: number) {
-    const first = this.size.width === 0 && width > 0;
+    const first = this.size.width === 0 && width > 0 && !this.restored;
     this.size = { width, height };
     // a board opens showing all of itself, not wherever the sheet's origin happens to be
     if (first && this.doc.shapes().length) this.zoomToFit();

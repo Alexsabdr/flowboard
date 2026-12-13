@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Editor } from '@/editor/Editor';
+import type { Camera } from '@/geometry/camera';
 import { Doc } from '@/model/doc';
 import { newId } from '@/model/ids';
 import { getBoard, loadContent, saveBoard, saveContent, type BoardMeta } from '@/model/storage';
@@ -12,6 +13,20 @@ export type BoardState =
   | { status: 'ready'; editor: Editor; sync: Sync | null; meta: BoardMeta };
 
 const SAVE_DELAY = 400;
+
+/** Where you were looking is yours, not the board's: kept per browser, never synced. */
+function loadCamera(id: string): Camera | null {
+  try {
+    const c = JSON.parse(localStorage.getItem(`flowboard.camera.${id}`) ?? 'null');
+    return c && [c.x, c.y, c.zoom].every(Number.isFinite) && c.zoom > 0 ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveCamera(id: string, camera: Camera) {
+  localStorage.setItem(`flowboard.camera.${id}`, JSON.stringify(camera));
+}
 
 /**
  * Opens a board: loads its saved edits, joins the other tabs that have it open, and saves changes a moment
@@ -34,6 +49,8 @@ export function useBoard(id: string, identity: Identity): [BoardState, (patch: P
       doc.receive(await loadContent(id));
       if (cancelled) return;
       const editor = new Editor(doc);
+      const camera = loadCamera(id);
+      if (camera) editor.restoreCamera(camera);
       const sync =
         typeof BroadcastChannel === 'undefined' ? null : new Sync(doc, new BroadcastChannel(`flowboard:${id}`));
 
@@ -59,6 +76,11 @@ export function useBoard(id: string, identity: Identity): [BoardState, (patch: P
           announce();
         }
       });
+      let cameraTimer = 0;
+      const offCamera = editor.subscribe(() => {
+        clearTimeout(cameraTimer);
+        cameraTimer = window.setTimeout(() => saveCamera(id, editor.camera), 300);
+      });
       const offPeers = sync?.onPeers(() => {
         editor.peers = [...sync.peers.values()] as Peer[];
         editor.changed();
@@ -77,6 +99,8 @@ export function useBoard(id: string, identity: Identity): [BoardState, (patch: P
         }
         unsubscribe();
         offRender();
+        offCamera();
+        clearTimeout(cameraTimer);
         offPeers?.();
         clearInterval(heartbeat);
         sync?.close();
