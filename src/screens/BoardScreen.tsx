@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useBoard } from '@/app/useBoard';
 import type { Editor } from '@/editor/Editor';
 import { loadIdentity } from '@/lib/identity';
@@ -11,19 +11,25 @@ import { Toolbar } from '@/ui/Toolbar';
 import { EditorContext, PaletteContext, useEditorState } from '@/ui/useEditor';
 import { Zoom } from '@/ui/Zoom';
 import { Minimap } from '@/ui/Minimap';
+import { Shortcuts } from '@/ui/Shortcuts';
 import { TopBar } from '@/ui/TopBar';
 import styles from './BoardScreen.module.css';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** Keyboard and clipboard for the whole page while a board is open; text fields keep their own keys. */
-function useBoardKeys(editor: Editor | null) {
+function useBoardKeys(editor: Editor | null, onHelp: () => void) {
   useEffect(() => {
     if (!editor) return;
     const typing = (t: EventTarget | null) =>
       t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     const down = (e: KeyboardEvent) => {
       if (typing(e.target)) return;
+      if (e.key === '?') {
+        e.preventDefault();
+        onHelp();
+        return;
+      }
       const used = editor.keyDown({
         key: e.key,
         code: e.code,
@@ -67,7 +73,7 @@ function useBoardKeys(editor: Editor | null) {
       window.removeEventListener('cut', copy);
       window.removeEventListener('paste', paste);
     };
-  }, [editor]);
+  }, [editor, onHelp]);
 }
 
 function MinimapToggle() {
@@ -80,7 +86,9 @@ export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Sch
   const [board, update] = useBoard(id, identity);
   const editor = board.status === 'ready' ? board.editor : null;
   const palette = useMemo(() => (scheme === 'dark' ? DARK : LIGHT), [scheme]);
-  useBoardKeys(editor);
+  const [help, setHelp] = useState(false);
+  const openHelp = useCallback(() => setHelp(true), []);
+  useBoardKeys(editor, openHelp);
 
   useEffect(() => {
     if (board.status === 'ready') document.title = `${board.meta.title} — Flowboard`;
@@ -108,7 +116,9 @@ export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Sch
             identity={identity}
             scheme={scheme}
             setScheme={setScheme}
+            onHelp={openHelp}
           />
+          {help && <Shortcuts onClose={() => setHelp(false)} />}
           <Toolbar />
           <ContextBar />
           <Zoom />

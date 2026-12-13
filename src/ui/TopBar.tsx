@@ -76,12 +76,14 @@ export function TopBar({
   identity,
   scheme,
   setScheme,
+  onHelp,
 }: {
   title: string;
   onRename: (t: string) => void;
   identity: Identity;
   scheme: Scheme;
   setScheme: (s: Scheme) => void;
+  onHelp: () => void;
 }) {
   const editor = useEditor();
   const palette = usePalette();
@@ -167,6 +169,10 @@ export function TopBar({
               >
                 <Icon name={scheme === 'dark' ? 'sun' : 'moon'} />{' '}
                 {scheme === 'dark' ? 'Дневная тема' : 'Вечерняя тема'}
+              </button>
+              <button type="button" role="menuitem" onClick={() => (onHelp(), close())}>
+                <Icon name="keyboard" /> Клавиши
+                <kbd className={styles.kbd}>?</kbd>
               </button>
             </div>
           )}

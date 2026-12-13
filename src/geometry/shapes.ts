@@ -74,4 +74,3 @@ export const pathBounds = (s: Pick<Shape, 'x' | 'y' | 'points'>): Box => {
   const b = boundsOf(s.points);
   return { ...b, x: b.x + s.x, y: b.y + s.y };
 };
-
