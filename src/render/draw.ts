@@ -240,6 +240,24 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: Shape, scene: Scene,
     ctx.setLineDash([]);
   }
   if (s.id !== scene.editing) drawText(ctx, s, box, p, scene.camera.zoom);
+  if (s.locked && scene.selection.has(s.id)) drawLock(ctx, box, scene.camera.zoom, p);
+}
+
+/** A small padlock on the corner of a selected locked shape: why the handles are missing. */
+function drawLock(ctx: CanvasRenderingContext2D, box: Box, zoom: number, p: Palette) {
+  ctx.save();
+  ctx.translate(box.x + box.w - 6 / zoom, box.y + 6 / zoom);
+  ctx.scale(1 / zoom, 1 / zoom);
+  ctx.fillStyle = p.accent;
+  ctx.beginPath();
+  ctx.roundRect(-18, -2, 16, 13, 3);
+  ctx.fill();
+  ctx.strokeStyle = p.accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(-10, -2, 4.5, Math.PI, 0);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawSelection(ctx: CanvasRenderingContext2D, scene: Scene, p: Palette) {
