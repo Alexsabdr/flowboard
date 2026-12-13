@@ -201,4 +201,19 @@ describe('Editor', () => {
     const line = editor.doc.shapes().find((s) => s.kind === 'connector')!;
     expect([line.from.shape, line.to.shape]).toEqual([a, b]);
   });
+
+  it('walks the shapes with Tab in reading order, lines skipped', () => {
+    const editor = setup();
+    const b = editor.create('rect', { x: 300, y: 0 });
+    const c = editor.create('rect', { x: 0, y: 300 });
+    const a = editor.create('rect', { x: 0, y: 0 });
+    editor.create('connector', { from: { shape: a, point: { x: 0, y: 0 } }, to: { shape: b, point: { x: 0, y: 0 } } });
+    const order = [1, 2, 3, 4].map(() => {
+      editor.keyDown(key('Tab', { key: 'Tab' }));
+      return [...editor.selection][0];
+    });
+    expect(order).toEqual([a, b, c, a]);
+    editor.keyDown(key('Tab', { key: 'Tab', shift: true }));
+    expect([...editor.selection]).toEqual([c]);
+  });
 });

@@ -1,4 +1,4 @@
-import { union, type Box } from '@/geometry/box';
+import { containsBox, union, type Box } from '@/geometry/box';
 import { fitBox, pan, toWorld, zoomAt, type Camera } from '@/geometry/camera';
 import { routeConnector } from '@/geometry/connector';
 import { boxOf, hitShape } from '@/geometry/shapes';
@@ -11,6 +11,7 @@ import type { Doc } from '@/model/doc';
 import { History } from '@/model/history';
 import { newId } from '@/model/ids';
 import { reorder, type Reorder } from '@/model/order';
+import { readingOrder as findReadingOrder } from '@/model/search';
 import type { Peer } from '@/model/sync';
 import { createShape, FILLS, INK, isBlock, type Shape, type ShapeKind, type ShapePatch } from '@/model/types';
 import { shapeBounds } from '@/render/draw';
@@ -257,6 +258,27 @@ export class Editor {
 
   selectAll() {
     this.select(this.doc.shapes().map((s) => s.id));
+  }
+
+  /**
+   * Tab walks through the shapes in reading order and keeps the chosen one in view: the board can be
+   * explored without a mouse.
+   */
+  selectNext(step: 1 | -1) {
+    const order = findReadingOrder(this.doc.shapes().filter((s) => s.kind !== 'connector'));
+    if (!order.length) return;
+    const [current] = this.selection;
+    const i = order.findIndex((s) => s.id === current);
+    const next = order[i === -1 ? (step > 0 ? 0 : order.length - 1) : (i + step + order.length) % order.length];
+    this.select([next.id]);
+    const b = shapeBounds(next, this.lookup);
+    const view = {
+      x: this.camera.x,
+      y: this.camera.y,
+      w: this.size.width / this.camera.zoom,
+      h: this.size.height / this.camera.zoom,
+    };
+    if (!containsBox(view, b)) this.centerOn({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
   }
 
   deleteSelection() {
@@ -552,6 +574,10 @@ export class Editor {
       } else if (this.tool !== 'select') this.setTool('select');
       else this.select([]);
       this.render();
+      return true;
+    }
+    if (k.key === 'Tab') {
+      this.selectNext(k.shift ? -1 : 1);
       return true;
     }
     if (k.key === 'Enter') {
