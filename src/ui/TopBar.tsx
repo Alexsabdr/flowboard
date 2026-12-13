@@ -54,6 +54,7 @@ function Presence({ identity }: { identity: Identity }) {
           className={styles.avatar}
           style={{ background: p.color }}
           title={following?.id === p.id ? `Перестать следить за ${p.name}` : `Следить за ${p.name}`}
+          aria-label={following?.id === p.id ? `Перестать следить за ${p.name}` : `Следить за ${p.name}`}
           aria-pressed={following?.id === p.id}
           onClick={() => editor.follow(following?.id === p.id ? null : p.id)}
         >
