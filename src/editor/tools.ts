@@ -8,6 +8,7 @@ import { distance, type Vec } from '@/geometry/vec';
 import { duplicate } from '@/model/clipboard';
 import { createShape, isBlock, type End, type Shape, type ShapeKind, type ShapePatch } from '@/model/types';
 import { HANDLE_SIZE, shapeBounds } from '@/render/draw';
+import { boxOf } from '@/geometry/shapes';
 import type { Editor } from './Editor';
 import type { PointerInput, Tool, ToolName } from './types';
 
@@ -46,13 +47,61 @@ function endAt(editor: Editor, p: Vec, other: string | null): End {
   return { shape: target?.id ?? null, point: p };
 }
 
+export type Side = 'top' | 'right' | 'bottom' | 'left';
+const SIDES: Side[] = ['top', 'right', 'bottom', 'left'];
+/** Ports sit this far outside a shape, in screen pixels, so they never cover its edge. */
+const PORT_OFFSET = 14;
+
+/** The four "pull a line from here" dots around a hovered shape. */
+export function portPoints(box: Box, zoom: number): Record<Side, Vec> {
+  const d = PORT_OFFSET / zoom;
+  return {
+    top: { x: box.x + box.w / 2, y: box.y - d },
+    right: { x: box.x + box.w + d, y: box.y + box.h / 2 },
+    bottom: { x: box.x + box.w / 2, y: box.y + box.h + d },
+    left: { x: box.x - d, y: box.y + box.h / 2 },
+  };
+}
+
+function portAt(editor: Editor, p: Vec): { id: string; side: Side } | null {
+  const shape = editor.ports ? editor.doc.get(editor.ports) : undefined;
+  if (!shape || editor.selection.size > 1) return null;
+  const points = portPoints(boxOf(shape), editor.camera.zoom);
+  const side = SIDES.find((s) => distance(points[s], p) <= 7 / editor.camera.zoom);
+  return side ? { id: shape.id, side } : null;
+}
+
+/**
+ * A click on a port continues the diagram: a copy of the shape appears on that side, already connected,
+ * ready for its text. A flowchart becomes click, type, click, type.
+ */
+function continueFrom(editor: Editor, id: string, side: Side) {
+  const shape = editor.doc.get(id)!;
+  const gap = 80;
+  const x = side === 'right' ? shape.x + shape.w + gap : side === 'left' ? shape.x - shape.w - gap : shape.x;
+  const y = side === 'bottom' ? shape.y + shape.h + gap : side === 'top' ? shape.y - shape.h - gap : shape.y;
+  editor.history.transact(() => {
+    const { id: _, text: __, z: ___, locked: ____, ...look } = shape;
+    const next = editor.create(shape.kind, { ...look, x, y, text: '' });
+    editor.create('connector', {
+      from: { shape: id, point: { x: 0, y: 0 } },
+      to: { shape: next, point: { x: 0, y: 0 } },
+      route: editor.style.route,
+    });
+    editor.select([next]);
+    editor.ports = null;
+    editor.startEditing(next);
+  });
+}
+
 type Drag =
   | { kind: 'none' }
   | { kind: 'pending'; start: Vec; screen: Vec; shape: Shape | null; additive: boolean; duplicate: boolean }
   | { kind: 'move'; start: Vec; originals: Shape[] }
   | { kind: 'resize'; handle: Handle; area: Box; offset: Vec; originals: Shape[] }
   | { kind: 'marquee'; start: Vec; base: Set<string> }
-  | { kind: 'end'; id: string; end: 'from' | 'to' };
+  | { kind: 'end'; id: string; end: 'from' | 'to' }
+  | { kind: 'port'; id: string; side: Side; screen: Vec; moved: boolean };
 
 function selectTool(editor: Editor): Tool {
   let drag: Drag = { kind: 'none' };
@@ -130,12 +179,25 @@ function selectTool(editor: Editor): Tool {
     hover(e) {
       if (handleAt(editor, e.world)) return handleCursor[handleAt(editor, e.world)!];
       if (connectorEndAt(editor, e.world)) return 'crosshair';
+      if (portAt(editor, e.world)) return 'crosshair';
       const shape = editor.shapeAt(e.world);
       editor.hover = shape?.id ?? null;
+      if (shape && isBlock(shape) && !shape.locked) editor.ports = shape.id;
+      else if (editor.ports) {
+        // keep the ports while the pointer travels from the shape out to one of them
+        const kept = editor.doc.get(editor.ports);
+        const reach = (PORT_OFFSET + 12) / editor.camera.zoom;
+        if (!kept || !containsPoint(boxOf(kept), e.world, reach)) editor.ports = null;
+      }
       return shape ? (shape.locked ? 'default' : 'move') : 'default';
     },
 
     down(e) {
+      const port = portAt(editor, e.world);
+      if (port) {
+        drag = { kind: 'port', ...port, screen: e.screen, moved: false };
+        return;
+      }
       const end = connectorEndAt(editor, e.world);
       if (end) {
         editor.history.begin();
@@ -196,6 +258,18 @@ function selectTool(editor: Editor): Tool {
           editor.select([...drag.base, ...inside.map((s) => s.id)]);
           return;
         }
+        case 'port': {
+          if (!drag.moved && distance(drag.screen, e.screen) < DRAG_THRESHOLD) return;
+          drag.moved = true;
+          editor.draft = createShape('connector', 'draft', {
+            from: { shape: drag.id, point: e.world },
+            to: endAt(editor, e.world, drag.id),
+            stroke: editor.style.stroke,
+            route: editor.style.route,
+            arrowEnd: true,
+          });
+          return;
+        }
         case 'end': {
           const c = editor.doc.get(drag.id)!;
           const other = drag.end === 'from' ? c.to.shape : c.from.shape;
@@ -205,7 +279,7 @@ function selectTool(editor: Editor): Tool {
       }
     },
 
-    up() {
+    up(e) {
       if (drag.kind === 'pending') {
         // a plain click: toggle with Shift, otherwise select just this
         if (drag.shape && drag.additive) {
@@ -215,6 +289,21 @@ function selectTool(editor: Editor): Tool {
           editor.select(next);
         } else if (drag.shape) editor.select([drag.shape.id]);
         else if (!drag.additive) editor.select([]);
+      }
+      if (drag.kind === 'port') {
+        const d = drag;
+        drag = { kind: 'none' };
+        editor.draft = null;
+        if (!d.moved) continueFrom(editor, d.id, d.side);
+        else {
+          const to = endAt(editor, e.world, d.id);
+          const line = editor.create('connector', {
+            from: { shape: d.id, point: e.world },
+            to,
+            route: editor.style.route,
+          });
+          editor.select([line]);
+        }
       }
       if (drag.kind === 'move' || drag.kind === 'resize' || drag.kind === 'end') editor.history.end();
       drag = { kind: 'none' };
@@ -231,6 +320,7 @@ function selectTool(editor: Editor): Tool {
       editor.marquee = null;
       editor.guides = [];
       editor.target = null;
+      editor.draft = null;
     },
   };
 }

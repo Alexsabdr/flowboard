@@ -1,7 +1,7 @@
 import { union, type Box } from '@/geometry/box';
 import { fitBox, pan, toWorld, zoomAt, type Camera } from '@/geometry/camera';
 import { routeConnector } from '@/geometry/connector';
-import { hitShape } from '@/geometry/shapes';
+import { boxOf, hitShape } from '@/geometry/shapes';
 import type { Guide } from '@/geometry/snap';
 import { SpatialIndex } from '@/geometry/spatial';
 import type { Vec } from '@/geometry/vec';
@@ -14,7 +14,7 @@ import { reorder, type Reorder } from '@/model/order';
 import type { Peer } from '@/model/sync';
 import { createShape, FILLS, INK, isBlock, type Shape, type ShapeKind, type ShapePatch } from '@/model/types';
 import { shapeBounds } from '@/render/draw';
-import { createTools } from './tools';
+import { createTools, portPoints } from './tools';
 import type { KeyInput, PointerInput, Tool, ToolName } from './types';
 
 export interface Style {
@@ -79,6 +79,8 @@ export class Editor {
   guides: Guide[] = [];
   draft: Shape | null = null;
   target: string | null = null;
+  /** The shape showing its four "pull a line" ports. */
+  ports: string | null = null;
   peers: Peer[] = [];
   pointer: Vec | null = null;
   cursor = 'default';
@@ -201,6 +203,11 @@ export class Editor {
       if (hitShape(s, p, tolerance, route)) return s;
     }
     return undefined;
+  }
+
+  portsToDraw(): Vec[] {
+    const shape = this.ports && !this.active ? this.doc.get(this.ports) : undefined;
+    return shape ? Object.values(portPoints(boxOf(shape), this.camera.zoom)) : [];
   }
 
   /** A shape a connector can stick to. */
@@ -397,7 +404,10 @@ export class Editor {
     this.active = null;
     this.tool = tool;
     this.draft = null;
-    if (tool !== 'select') this.hover = null;
+    if (tool !== 'select') {
+      this.hover = null;
+      this.ports = null;
+    }
     this.changed();
   }
 
@@ -436,6 +446,7 @@ export class Editor {
   pointerLeave() {
     this.pointer = null;
     this.hover = null;
+    this.ports = null;
     this.render();
   }
 

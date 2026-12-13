@@ -25,6 +25,8 @@ export interface Scene {
   draft: Shape | null;
   /** The shape a dragged connector end would stick to. */
   target: string | null;
+  /** Dots around a hovered shape to pull a new line from. */
+  ports?: Vec[];
   grid: boolean;
 }
 
@@ -380,6 +382,16 @@ export function draw(ctx: CanvasRenderingContext2D, scene: Scene, width: number,
   highlight(scene.target, true);
 
   drawSelection(ctx, scene, p);
+
+  for (const port of scene.ports ?? []) {
+    ctx.beginPath();
+    ctx.arc(port.x, port.y, 4.5 / z, 0, Math.PI * 2);
+    ctx.fillStyle = p.handle;
+    ctx.fill();
+    ctx.strokeStyle = p.accent;
+    ctx.lineWidth = 1.5 / z;
+    ctx.stroke();
+  }
 
   if (scene.marquee) {
     const m = scene.marquee;

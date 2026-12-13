@@ -44,6 +44,7 @@ export function Canvas({ palette, label }: { palette: Palette; label: string }) 
           peers: editor.peers,
           draft: editor.draft,
           target: editor.target,
+          ports: editor.portsToDraw(),
           grid: editor.settings.grid,
         },
         width,

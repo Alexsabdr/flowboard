@@ -174,4 +174,31 @@ describe('Editor', () => {
     editor.commitEditing();
     expect(editor.doc.shapes()).toHaveLength(0);
   });
+
+  it('continues a diagram from a port: a connected copy on that side, ready for text', () => {
+    const editor = setup();
+    const a = editor.create('rect', { x: 0, y: 0, w: 100, h: 60, text: 'Шаг 1' });
+    editor.pointerMove(at(50, 30));
+    // the right port sits 14 px outside the right edge, at mid-height
+    click(editor, 114, 30);
+    const next = editor.selected()[0];
+    expect(next).toMatchObject({ kind: 'rect', x: 180, y: 0, w: 100, text: '' });
+    expect(editor.editing).toBe(next.id);
+    const line = editor.doc.shapes().find((s) => s.kind === 'connector')!;
+    expect([line.from.shape, line.to.shape]).toEqual([a, next.id]);
+    // one undo takes back both the shape and its line
+    editor.commitEditing();
+    editor.undo();
+    expect(editor.doc.shapes()).toHaveLength(1);
+  });
+
+  it('pulls a line from a port onto another shape', () => {
+    const editor = setup();
+    const a = editor.create('rect', { x: 0, y: 0, w: 100, h: 60 });
+    const b = editor.create('ellipse', { x: 300, y: 0, w: 100, h: 60 });
+    editor.pointerMove(at(50, 30));
+    drag(editor, [114, 30], [350, 30]);
+    const line = editor.doc.shapes().find((s) => s.kind === 'connector')!;
+    expect([line.from.shape, line.to.shape]).toEqual([a, b]);
+  });
 });
