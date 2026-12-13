@@ -38,6 +38,8 @@ export interface EditorState {
   selection: Shape[];
   zoom: number;
   editing: string | null;
+  /** Where the right-click menu is open, in screen pixels. */
+  menu: Vec | null;
   /** A press-drag is under way: floating panels step aside. */
   dragging: boolean;
   canUndo: boolean;
@@ -81,6 +83,7 @@ export class Editor {
   target: string | null = null;
   /** The shape showing its four "pull a line" ports. */
   ports: string | null = null;
+  menu: Vec | null = null;
   peers: Peer[] = [];
   pointer: Vec | null = null;
   cursor = 'default';
@@ -146,6 +149,7 @@ export class Editor {
         zoom: this.camera.zoom,
         editing: this.editing,
         dragging: this.active !== null,
+        menu: this.menu,
         canUndo: this.history.canUndo,
         canRedo: this.history.canRedo,
         settings: this.settings,
@@ -397,6 +401,22 @@ export class Editor {
     this.setCamera({ zoom, x: p.x - this.size.width / 2 / zoom, y: p.y - this.size.height / 2 / zoom });
   }
 
+  /** Right click: picks what is under the pointer (unless it is already selected) and opens the menu there. */
+  openMenu(screen: Vec) {
+    this.commitEditing();
+    const shape = this.shapeAt(this.toWorld(screen));
+    if (shape && !this.selection.has(shape.id)) this.selection = new Set([shape.id]);
+    if (!shape) this.selection = new Set();
+    this.menu = screen;
+    this.changed();
+  }
+
+  closeMenu() {
+    if (!this.menu) return;
+    this.menu = null;
+    this.changed();
+  }
+
   // —— input ———————————————————————————————————————————————————————
 
   setTool(tool: ToolName) {
@@ -424,6 +444,7 @@ export class Editor {
 
   pointerDown(e: PointerInput) {
     this.commitEditing();
+    this.menu = null;
     this.active = this.toolFor(e);
     this.active.down(e);
     this.changed();

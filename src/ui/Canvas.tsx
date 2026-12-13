@@ -130,8 +130,14 @@ export function Canvas({ palette, label }: { palette: Palette; label: string }) 
     canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('pointerleave', leave);
     canvas.addEventListener('wheel', wheel, { passive: false });
+    const contextmenu = (e: MouseEvent) => {
+      e.preventDefault();
+      editor.openMenu(input(e).screen);
+    };
     canvas.addEventListener('dblclick', dblclick);
+    canvas.addEventListener('contextmenu', contextmenu);
     return () => {
+      canvas.removeEventListener('contextmenu', contextmenu);
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);

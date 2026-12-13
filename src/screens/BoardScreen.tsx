@@ -6,6 +6,7 @@ import type { Scheme } from '@/lib/scheme';
 import { DARK, LIGHT } from '@/render/palette';
 import { Canvas } from '@/ui/Canvas';
 import { ContextBar } from '@/ui/ContextBar';
+import { ContextMenu } from '@/ui/ContextMenu';
 import { TextEditor } from '@/ui/TextEditor';
 import { Toolbar } from '@/ui/Toolbar';
 import { EditorContext, PaletteContext, useEditorState } from '@/ui/useEditor';
@@ -121,6 +122,7 @@ export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Sch
           {help && <Shortcuts onClose={() => setHelp(false)} />}
           <Toolbar />
           <ContextBar />
+          <ContextMenu />
           <Zoom />
           <MinimapToggle />
         </main>

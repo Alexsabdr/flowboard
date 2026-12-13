@@ -83,8 +83,8 @@ function Tool({
  */
 export function ContextBar() {
   const editor = useEditor();
-  const { selection, dragging, editing } = useEditorState();
-  if (!selection.length || dragging || editing) return null;
+  const { selection, dragging, editing, menu } = useEditorState();
+  if (!selection.length || dragging || editing || menu) return null;
 
   const area = union(selection.map((s) => shapeBounds(s, editor.lookup)))!;
   const top = toScreen(editor.camera, { x: area.x + area.w / 2, y: area.y });

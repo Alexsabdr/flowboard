@@ -1,0 +1,61 @@
+.menu {
+  position: absolute;
+  z-index: 30;
+  display: grid;
+  min-width: 230px;
+  padding: 5px;
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  box-shadow: var(--shadow-pop);
+  animation: open 0.1s ease-out;
+  transform-origin: top left;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  text-align: left;
+}
+
+.menu button:hover,
+.menu button:focus-visible {
+  outline: none;
+  background: var(--accent-soft);
+}
+
+.menu button svg {
+  color: var(--ink-soft);
+}
+
+.menu button[data-danger] {
+  color: var(--danger);
+}
+
+.menu button[data-danger] svg {
+  color: inherit;
+}
+
+.menu kbd {
+  margin-left: auto;
+  font: 500 11px var(--mono);
+  color: var(--ink-faint);
+}
+
+.menu hr {
+  margin: 4px 6px;
+  border: none;
+  border-top: 1px solid var(--line);
+}
