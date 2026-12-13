@@ -3,7 +3,11 @@ import { initials, type Identity } from '@/lib/identity';
 import type { Scheme } from '@/lib/scheme';
 import { Icon } from './Icon';
 import { Popover } from './Popover';
-import { useEditor, useEditorState } from './useEditor';
+import { serializeBoard } from '@/model/boardFile';
+import { downloadBlob, fileName } from '@/lib/files';
+import { toPng } from '@/render/png';
+import { toSvg } from '@/render/svg';
+import { useEditor, useEditorState, usePalette } from './useEditor';
 import styles from './TopBar.module.css';
 
 function Title({ title, onRename }: { title: string; onRename: (t: string) => void }) {
@@ -80,7 +84,24 @@ export function TopBar({
   setScheme: (s: Scheme) => void;
 }) {
   const editor = useEditor();
+  const palette = usePalette();
   const { settings, count } = useEditorState();
+  // the selection if there is one, otherwise the whole board
+  const exported = () => (editor.selection.size ? editor.selected() : editor.doc.shapes());
+  const exportPng = async () => {
+    const blob = await toPng(exported(), editor.lookup, palette);
+    if (blob) downloadBlob(fileName(title, 'png'), blob);
+  };
+  const exportSvg = () =>
+    downloadBlob(
+      fileName(title, 'svg'),
+      new Blob([toSvg(exported(), editor.lookup, palette)], { type: 'image/svg+xml' }),
+    );
+  const saveFile = () =>
+    downloadBlob(
+      fileName(title, 'flowboard.json'),
+      new Blob([serializeBoard(title, editor.doc.shapes())], { type: 'application/json' }),
+    );
   return (
     <>
       <header className={styles.left}>
@@ -124,6 +145,16 @@ export function TopBar({
               >
                 <Icon name="layers" /> Мини-карта
                 <span className={styles.check} />
+              </button>
+              <hr />
+              <button type="button" role="menuitem" onClick={() => (exportPng(), close())} disabled={count === 0}>
+                <Icon name="download" /> Картинка PNG
+              </button>
+              <button type="button" role="menuitem" onClick={() => (exportSvg(), close())} disabled={count === 0}>
+                <Icon name="download" /> Вектор SVG
+              </button>
+              <button type="button" role="menuitem" onClick={() => (saveFile(), close())}>
+                <Icon name="download" /> Файл доски
               </button>
               <hr />
               <button

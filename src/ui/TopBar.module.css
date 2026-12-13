@@ -128,8 +128,13 @@ button.avatar:hover {
   color: var(--ink);
 }
 
-.menu button:hover {
+.menu button:hover:not(:disabled) {
   background: var(--accent-soft);
+}
+
+.menu button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .menu button svg {
