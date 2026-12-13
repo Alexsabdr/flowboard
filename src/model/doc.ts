@@ -42,6 +42,8 @@ export class Doc {
   private clock = 0;
   private listeners = new Set<Listener>();
   private sorted: Shape[] | null = null;
+  /** Edits to shapes not created here yet: kept until the creating edit arrives. */
+  private pending = new Map<string, Op[]>();
   /** Grows with every change: lets React and the renderer skip work when nothing moved. */
   version = 0;
 
@@ -77,9 +79,16 @@ export class Doc {
     this.clock = Math.max(this.clock, op.stamp.clock);
     let record = this.records.get(op.id);
     if (!record) {
-      if (!op.fields.kind) return false; // an edit to a shape this tab has not seen created yet
+      if (!op.fields.kind) {
+        // the edit overtook the shape's creation on the way here: hold it until the shape exists
+        this.pending.set(op.id, [...(this.pending.get(op.id) ?? []), op]);
+        return false;
+      }
       record = { value: createShape(op.fields.kind, op.id), stamps: {} };
       this.records.set(op.id, record);
+      const waiting = this.pending.get(op.id);
+      this.pending.delete(op.id);
+      waiting?.forEach((w) => this.merge(w));
     }
     let changed = false;
     const value = { ...record.value };

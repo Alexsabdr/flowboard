@@ -59,9 +59,8 @@ describe('Doc', () => {
 
     for (const seed of [1, 7, 42, 99]) {
       const replica = new Doc('b');
-      // a field edit can arrive before the shape's creation: it waits for a full snapshot
+      // a field edit may overtake the shape's creation: it waits for it
       replica.receive(shuffle([...ops, ...ops], seed));
-      replica.receive(source.snapshot());
       expect(replica.shapes()).toEqual(source.shapes());
     }
   });
