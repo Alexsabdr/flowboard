@@ -1,0 +1,177 @@
+import { describe, expect, it } from 'vitest';
+import { Doc } from '@/model/doc';
+import { Editor } from './Editor';
+import type { PointerInput } from './types';
+
+function setup() {
+  const editor = new Editor(new Doc('me'));
+  editor.setSize(1000, 700);
+  editor.setCamera({ x: 0, y: 0, zoom: 1 });
+  editor.setSettings({ grid: false, snap: false });
+  return editor;
+}
+
+const at = (x: number, y: number, mods: Partial<PointerInput> = {}): PointerInput => ({
+  screen: { x, y },
+  world: { x, y },
+  shift: false,
+  alt: false,
+  mod: false,
+  button: 0,
+  ...mods,
+});
+
+function drag(editor: Editor, from: [number, number], to: [number, number], mods: Partial<PointerInput> = {}) {
+  editor.pointerDown(at(...from, mods));
+  const steps = 5;
+  for (let i = 1; i <= steps; i++) {
+    const x = from[0] + ((to[0] - from[0]) * i) / steps;
+    const y = from[1] + ((to[1] - from[1]) * i) / steps;
+    editor.pointerMove(at(x, y, mods));
+  }
+  editor.pointerUp(at(...to, mods));
+}
+
+const click = (editor: Editor, x: number, y: number, mods: Partial<PointerInput> = {}) => {
+  editor.pointerDown(at(x, y, mods));
+  editor.pointerUp(at(x, y, mods));
+};
+
+const key = (code: string, extra: Partial<{ key: string; shift: boolean; mod: boolean }> = {}) => ({
+  key: extra.key ?? code,
+  code,
+  shift: false,
+  alt: false,
+  mod: false,
+  ...extra,
+});
+
+describe('Editor', () => {
+  it('draws a rectangle by dragging and selects it', () => {
+    const editor = setup();
+    editor.setTool('rect');
+    drag(editor, [100, 100], [300, 220]);
+    const [shape] = editor.doc.shapes();
+    expect(shape).toMatchObject({ kind: 'rect', x: 100, y: 100, w: 200, h: 120 });
+    expect(editor.tool).toBe('select');
+    expect([...editor.selection]).toEqual([shape.id]);
+  });
+
+  it('places a default-size shape on a click', () => {
+    const editor = setup();
+    editor.setTool('ellipse');
+    click(editor, 400, 300);
+    expect(editor.doc.shapes()[0]).toMatchObject({ x: 330, y: 250, w: 140, h: 100 });
+  });
+
+  it('moves the selection, and Escape mid-drag puts it back', () => {
+    const editor = setup();
+    const id = editor.create('rect', { x: 0, y: 0, w: 100, h: 100 });
+    drag(editor, [50, 50], [150, 80]);
+    expect(editor.doc.get(id)).toMatchObject({ x: 100, y: 30 });
+
+    editor.pointerDown(at(150, 80));
+    editor.pointerMove(at(400, 400));
+    editor.keyDown(key('Escape'));
+    expect(editor.doc.get(id)).toMatchObject({ x: 100, y: 30 });
+  });
+
+  it('undoes a whole drag in one step', () => {
+    const editor = setup();
+    const id = editor.create('rect', { x: 0, y: 0, w: 100, h: 100 });
+    drag(editor, [50, 50], [250, 50]);
+    editor.keyDown(key('KeyZ', { mod: true }));
+    expect(editor.doc.get(id)!.x).toBe(0);
+    editor.keyDown(key('KeyZ', { mod: true, shift: true }));
+    expect(editor.doc.get(id)!.x).toBe(200);
+  });
+
+  it('selects with a marquee only what it covers', () => {
+    const editor = setup();
+    const a = editor.create('rect', { x: 100, y: 100, w: 50, h: 50 });
+    editor.create('rect', { x: 400, y: 100, w: 50, h: 50 });
+    drag(editor, [80, 80], [300, 300]);
+    expect([...editor.selection]).toEqual([a]);
+  });
+
+  it('resizes from a handle', () => {
+    const editor = setup();
+    const id = editor.create('rect', { x: 100, y: 100, w: 100, h: 100 });
+    editor.select([id]);
+    // the bottom-right grip sits 4 px outside the shape
+    drag(editor, [204, 204], [304, 254]);
+    expect(editor.doc.get(id)).toMatchObject({ x: 100, y: 100, w: 200, h: 150 });
+  });
+
+  it('connects two shapes, and the line follows when one moves', () => {
+    const editor = setup();
+    const a = editor.create('rect', { x: 0, y: 0, w: 100, h: 100 });
+    const b = editor.create('rect', { x: 400, y: 0, w: 100, h: 100 });
+    editor.setTool('connector');
+    drag(editor, [50, 50], [450, 50]);
+    const line = editor.doc.shapes().find((s) => s.kind === 'connector')!;
+    expect(line.from.shape).toBe(a);
+    expect(line.to.shape).toBe(b);
+
+    // deleting a shape takes its lines with it
+    editor.select([b]);
+    editor.keyDown(key('Delete'));
+    expect(editor.doc.get(line.id)).toBeUndefined();
+  });
+
+  it('duplicates with Alt-drag and leaves the original', () => {
+    const editor = setup();
+    const id = editor.create('note', { x: 0, y: 0 });
+    editor.select([id]);
+    drag(editor, [50, 50], [350, 50], { alt: true });
+    const shapes = editor.doc.shapes();
+    expect(shapes).toHaveLength(2);
+    expect(editor.doc.get(id)!.x).toBe(0);
+    expect(shapes.find((s) => s.id !== id)!.x).toBe(300);
+  });
+
+  it('copies and pastes under the pointer', () => {
+    const editor = setup();
+    const id = editor.create('rect', { x: 0, y: 0, w: 100, h: 100, text: 'Склад' });
+    editor.select([id]);
+    const text = editor.copy()!;
+    editor.pointerMove(at(600, 400));
+    expect(editor.paste(text)).toBe(true);
+    const copy = editor.selected()[0];
+    expect(copy).toMatchObject({ x: 550, y: 350, text: 'Склад' });
+    expect(editor.paste('не наши данные')).toBe(false);
+  });
+
+  it('snaps a moved shape to its neighbour and shows a guide', () => {
+    const editor = setup();
+    editor.setSettings({ snap: true });
+    editor.create('rect', { x: 0, y: 0, w: 100, h: 100 });
+    const b = editor.create('rect', { x: 300, y: 200, w: 100, h: 100 });
+    editor.select([b]);
+    editor.pointerDown(at(350, 250));
+    editor.pointerMove(at(352, 160));
+    editor.pointerMove(at(352, 153));
+    // the top edge would be at 103: it snaps to the neighbour's bottom at 100
+    expect(editor.doc.get(b)!.y).toBe(100);
+    expect(editor.guides.length).toBeGreaterThan(0);
+    editor.pointerUp(at(352, 153));
+    expect(editor.guides).toEqual([]);
+  });
+
+  it('switches tools by key, whatever the keyboard layout', () => {
+    const editor = setup();
+    editor.keyDown(key('KeyR', { key: 'к' }));
+    expect(editor.tool).toBe('rect');
+    editor.keyDown(key('Escape'));
+    expect(editor.tool).toBe('select');
+  });
+
+  it('removes an empty text box when editing ends', () => {
+    const editor = setup();
+    editor.setTool('text');
+    click(editor, 100, 100);
+    expect(editor.editing).not.toBeNull();
+    editor.commitEditing();
+    expect(editor.doc.shapes()).toHaveLength(0);
+  });
+});
