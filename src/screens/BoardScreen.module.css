@@ -1,0 +1,25 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--sheet);
+}
+
+.status {
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.status p {
+  max-width: 42ch;
+  margin: 0;
+}
+
+.status a {
+  color: var(--accent-ink);
+}

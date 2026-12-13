@@ -1,0 +1,111 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useBoard } from '@/app/useBoard';
+import type { Editor } from '@/editor/Editor';
+import { loadIdentity } from '@/lib/identity';
+import type { Scheme } from '@/lib/scheme';
+import { DARK, LIGHT } from '@/render/palette';
+import { Canvas } from '@/ui/Canvas';
+import { ContextBar } from '@/ui/ContextBar';
+import { TextEditor } from '@/ui/TextEditor';
+import { Toolbar } from '@/ui/Toolbar';
+import { EditorContext } from '@/ui/useEditor';
+import { Zoom } from '@/ui/Zoom';
+import { TopBar } from '@/ui/TopBar';
+import styles from './BoardScreen.module.css';
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** Keyboard and clipboard for the whole page while a board is open; text fields keep their own keys. */
+function useBoardKeys(editor: Editor | null) {
+  useEffect(() => {
+    if (!editor) return;
+    const typing = (t: EventTarget | null) =>
+      t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    const down = (e: KeyboardEvent) => {
+      if (typing(e.target)) return;
+      const used = editor.keyDown({
+        key: e.key,
+        code: e.code,
+        shift: e.shiftKey,
+        alt: e.altKey,
+        mod: isMac ? e.metaKey : e.ctrlKey,
+      });
+      if (used) e.preventDefault();
+    };
+    const up = (e: KeyboardEvent) =>
+      editor.keyUp({ key: e.key, code: e.code, shift: e.shiftKey, alt: e.altKey, mod: e.metaKey || e.ctrlKey });
+    const copy = (e: ClipboardEvent) => {
+      if (typing(e.target)) return;
+      const text = editor.copy();
+      if (!text) return;
+      e.clipboardData?.setData('text/plain', text);
+      e.preventDefault();
+      if (e.type === 'cut') editor.deleteSelection();
+    };
+    const paste = (e: ClipboardEvent) => {
+      if (typing(e.target)) return;
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      if (editor.paste(text)) e.preventDefault();
+      else if (text.trim()) {
+        // plain text from elsewhere becomes a sticky note under the pointer
+        const at = editor.pointer ?? editor.toWorld({ x: editor.size.width / 2, y: editor.size.height / 2 });
+        const id = editor.create('note', { x: at.x - 84, y: at.y - 84, text: text.trim().slice(0, 2000) });
+        editor.select([id]);
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('copy', copy);
+    window.addEventListener('cut', copy);
+    window.addEventListener('paste', paste);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('copy', copy);
+      window.removeEventListener('cut', copy);
+      window.removeEventListener('paste', paste);
+    };
+  }, [editor]);
+}
+
+export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Scheme; setScheme: (s: Scheme) => void }) {
+  const [identity] = useState(loadIdentity);
+  const [board, update] = useBoard(id, identity);
+  const editor = board.status === 'ready' ? board.editor : null;
+  const palette = useMemo(() => (scheme === 'dark' ? DARK : LIGHT), [scheme]);
+  useBoardKeys(editor);
+
+  useEffect(() => {
+    if (board.status === 'ready') document.title = `${board.meta.title} — Flowboard`;
+  }, [board]);
+
+  if (board.status === 'loading') return <div className={styles.status}>Открываю доску…</div>;
+  if (board.status === 'missing')
+    return (
+      <div className={styles.status}>
+        <p>Такой доски здесь нет. Доски хранятся в этом браузере — возможно, её открывали на другом устройстве.</p>
+        <a href="#/">К списку досок</a>
+      </div>
+    );
+
+  return (
+    <EditorContext.Provider value={board.editor}>
+      <main className={styles.screen}>
+        <h1 className="visually-hidden">{board.meta.title}</h1>
+        <Canvas palette={palette} label={`Доска «${board.meta.title}»`} />
+        <TextEditor />
+        <TopBar
+          title={board.meta.title}
+          onRename={(title) => update({ title })}
+          identity={identity}
+          scheme={scheme}
+          setScheme={setScheme}
+        />
+        <Toolbar />
+        <ContextBar />
+        <Zoom />
+      </main>
+    </EditorContext.Provider>
+  );
+}
