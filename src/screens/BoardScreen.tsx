@@ -16,6 +16,7 @@ import { Shortcuts } from '@/ui/Shortcuts';
 import { Find } from '@/ui/Find';
 import { Announcer } from '@/ui/Announcer';
 import { EmptyHint } from '@/ui/EmptyHint';
+import { Following } from '@/ui/Following';
 import { TopBar } from '@/ui/TopBar';
 import styles from './BoardScreen.module.css';
 
@@ -136,6 +137,7 @@ export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Sch
           <ContextBar />
           <ContextMenu />
           <Announcer />
+          <Following />
           <Zoom />
           <MinimapToggle />
         </main>

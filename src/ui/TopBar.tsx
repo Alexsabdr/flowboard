@@ -40,7 +40,7 @@ function Title({ title, onRename }: { title: string; onRename: (t: string) => vo
 /** Who is on the board right now: you first, then everyone in other tabs. */
 function Presence({ identity }: { identity: Identity }) {
   const editor = useEditor();
-  useEditorState();
+  const { following } = useEditorState();
   const peers = editor.peers;
   return (
     <div
@@ -53,8 +53,9 @@ function Presence({ identity }: { identity: Identity }) {
           type="button"
           className={styles.avatar}
           style={{ background: p.color }}
-          title={`${p.name} — показать, где`}
-          onClick={() => p.cursor && editor.centerOn(p.cursor)}
+          title={following?.id === p.id ? `Перестать следить за ${p.name}` : `Следить за ${p.name}`}
+          aria-pressed={following?.id === p.id}
+          onClick={() => editor.follow(following?.id === p.id ? null : p.id)}
         >
           {initials(p.name)}
         </button>

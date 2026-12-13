@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Editor } from '@/editor/Editor';
-import type { Camera } from '@/geometry/camera';
+import { visibleBox, type Camera } from '@/geometry/camera';
 import { Doc } from '@/model/doc';
 import { newId } from '@/model/ids';
 import { getBoard, loadContent, saveBoard, saveContent, type BoardMeta } from '@/model/storage';
@@ -67,7 +67,13 @@ export function useBoard(id: string, identity: Identity): [BoardState, (patch: P
       });
 
       // presence: who else is here, where their pointer is, what they selected
-      const announce = () => sync?.announce({ ...identity, cursor: editor.pointer, selection: [...editor.selection] });
+      const announce = () =>
+        sync?.announce({
+          ...identity,
+          cursor: editor.pointer,
+          selection: [...editor.selection],
+          view: visibleBox(editor.camera, editor.size.width, editor.size.height),
+        });
       let last = 0;
       const offRender = editor.onRender(() => {
         const now = performance.now();
@@ -82,8 +88,7 @@ export function useBoard(id: string, identity: Identity): [BoardState, (patch: P
         cameraTimer = window.setTimeout(() => saveCamera(id, editor.camera), 300);
       });
       const offPeers = sync?.onPeers(() => {
-        editor.peers = [...sync.peers.values()] as Peer[];
-        editor.changed();
+        editor.setPeers([...sync.peers.values()] as Peer[]);
       });
       const heartbeat = window.setInterval(() => {
         announce();

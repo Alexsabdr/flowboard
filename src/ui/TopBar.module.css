@@ -99,6 +99,13 @@ button.avatar:hover {
   translate: 0 -2px;
 }
 
+.avatar[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4px currentColor;
+  z-index: 1;
+}
+
 .avatar[data-self] {
   box-shadow: 0 0 0 1.5px var(--ink-faint);
 }

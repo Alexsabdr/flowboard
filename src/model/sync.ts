@@ -8,6 +8,8 @@ export interface Peer {
   color: string;
   cursor: Vec | null;
   selection: string[];
+  /** The part of the board their screen shows: lets others follow them. */
+  view?: { x: number; y: number; w: number; h: number } | null;
   seenAt: number;
 }
 

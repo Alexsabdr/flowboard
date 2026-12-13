@@ -216,4 +216,17 @@ describe('Editor', () => {
     editor.keyDown(key('Tab', { key: 'Tab', shift: true }));
     expect([...editor.selection]).toEqual([c]);
   });
+
+  it("follows a peer's view until you move yourself", () => {
+    const editor = setup();
+    const peer = { id: 'p', name: 'Лиса', color: '#c2552d', cursor: null, selection: [], seenAt: 0 };
+    editor.setPeers([{ ...peer, view: { x: 1000, y: 500, w: 2000, h: 1400 } }]);
+    editor.follow('p');
+    // our screen is 1000 px wide: their 2000-unit view fits at 50%
+    expect(editor.camera).toEqual({ zoom: 0.5, x: 1000, y: 500 });
+    editor.setPeers([{ ...peer, view: { x: 0, y: 0, w: 1000, h: 700 } }]);
+    expect(editor.camera).toEqual({ zoom: 1, x: 0, y: 0 });
+    editor.wheel({ x: 0, y: 0 }, 0, 10, false);
+    expect(editor.getState().following).toBeNull();
+  });
 });

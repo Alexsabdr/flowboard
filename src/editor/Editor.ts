@@ -41,6 +41,8 @@ export interface EditorState {
   editing: string | null;
   /** Where the right-click menu is open, in screen pixels. */
   menu: Vec | null;
+  /** The peer whose view this screen is following. */
+  following: Peer | null;
   /** A press-drag is under way: floating panels step aside. */
   dragging: boolean;
   canUndo: boolean;
@@ -85,6 +87,7 @@ export class Editor {
   /** The shape showing its four "pull a line" ports. */
   ports: string | null = null;
   menu: Vec | null = null;
+  following: string | null = null;
   peers: Peer[] = [];
   pointer: Vec | null = null;
   cursor = 'default';
@@ -151,6 +154,7 @@ export class Editor {
         editing: this.editing,
         dragging: this.active !== null,
         menu: this.menu,
+        following: this.peers.find((p) => p.id === this.following) ?? null,
         canUndo: this.history.canUndo,
         canRedo: this.history.canRedo,
         settings: this.settings,
@@ -447,6 +451,37 @@ export class Editor {
     this.changed();
   }
 
+  // —— presence —————————————————————————————————————————————————————
+
+  setPeers(peers: Peer[]) {
+    this.peers = peers;
+    const leader = peers.find((p) => p.id === this.following);
+    if (this.following && !leader) this.following = null;
+    // following: show the same middle of the board at the zoom that fits the same width
+    if (leader?.view && this.size.width) {
+      const zoom = Math.min(8, Math.max(0.1, this.size.width / leader.view.w));
+      const cx = leader.view.x + leader.view.w / 2;
+      const cy = leader.view.y + leader.view.h / 2;
+      this.camera = { zoom, x: cx - this.size.width / 2 / zoom, y: cy - this.size.height / 2 / zoom };
+    }
+    this.changed();
+  }
+
+  follow(peer: string | null) {
+    this.following = peer;
+    const leader = this.peers.find((p) => p.id === peer);
+    if (leader) this.setPeers(this.peers);
+    else this.changed();
+  }
+
+  /** Any move of your own ends following: you have taken the wheel back. */
+  private unfollow() {
+    if (this.following) {
+      this.following = null;
+      this.changed();
+    }
+  }
+
   // —— input ———————————————————————————————————————————————————————
 
   setTool(tool: ToolName) {
@@ -473,6 +508,7 @@ export class Editor {
   }
 
   pointerDown(e: PointerInput) {
+    this.unfollow();
     this.commitEditing();
     this.menu = null;
     this.active = this.toolFor(e);
@@ -514,6 +550,7 @@ export class Editor {
 
   /** A trackpad pinch arrives as a wheel with Ctrl held; a plain wheel or two-finger swipe pans. */
   wheel(screen: Vec, dx: number, dy: number, mod: boolean) {
+    this.unfollow();
     if (mod) this.zoomBy(Math.exp(-dy * 0.01), screen);
     else this.panBy(-dx, -dy);
   }
