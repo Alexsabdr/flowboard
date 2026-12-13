@@ -89,6 +89,9 @@ export class Editor {
     route: 'elbow',
   };
 
+  /** Set by the canvas: gives the keyboard back to the board after typing. */
+  canvasFocus: (() => void) | null = null;
+
   private tools: Record<ToolName, Tool>;
   private active: Tool | null = null;
   private spaceHeld = false;

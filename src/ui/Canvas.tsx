@@ -1,0 +1,145 @@
+import { useEffect, useRef } from 'react';
+import type { PointerInput } from '@/editor/types';
+import { draw } from '@/render/draw';
+import type { Palette } from '@/render/palette';
+import { useEditor } from './useEditor';
+import styles from './Canvas.module.css';
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+/**
+ * The board itself: one canvas, redrawn on the next animation frame after anything changes, sized to the
+ * device's pixel ratio so lines stay sharp on a retina screen.
+ */
+export function Canvas({ palette, label }: { palette: Palette; label: string }) {
+  const editor = useEditor();
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current!;
+    const ctx = canvas.getContext('2d');
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      if (!ctx) return;
+      const { width, height } = editor.size;
+      const view = {
+        x: editor.camera.x,
+        y: editor.camera.y,
+        w: width / editor.camera.zoom,
+        h: height / editor.camera.zoom,
+      };
+      draw(
+        ctx,
+        {
+          // only what is on screen: with thousands of shapes, most of the board is never touched
+          shapes: editor.shapesIn(view),
+          lookup: editor.lookup,
+          camera: editor.camera,
+          selection: editor.selection,
+          hover: editor.hover,
+          editing: editor.editing,
+          marquee: editor.marquee,
+          guides: editor.guides,
+          peers: editor.peers,
+          draft: editor.draft,
+          target: editor.target,
+          grid: editor.settings.grid,
+        },
+        width,
+        height,
+        palette,
+      );
+      canvas.style.cursor = editor.cursor;
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      editor.setSize(rect.width, rect.height);
+      paint();
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    resize();
+
+    const unsubscribe = editor.onRender(schedule);
+    editor.canvasFocus = () => canvas.focus({ preventScroll: true });
+    return () => {
+      editor.canvasFocus = null;
+      observer.disconnect();
+      unsubscribe();
+      cancelAnimationFrame(frame);
+    };
+  }, [editor, palette]);
+
+  useEffect(() => {
+    const canvas = ref.current!;
+    const input = (e: PointerEvent | MouseEvent): PointerInput => {
+      const rect = canvas.getBoundingClientRect();
+      const screen = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      return {
+        screen,
+        world: editor.toWorld(screen),
+        shift: e.shiftKey,
+        alt: e.altKey,
+        mod: isMac ? e.metaKey : e.ctrlKey,
+        button: e.button,
+      };
+    };
+    const down = (e: PointerEvent) => {
+      if (e.button === 2) return;
+      canvas.setPointerCapture(e.pointerId);
+      canvas.focus({ preventScroll: true });
+      editor.pointerDown(input(e));
+    };
+    const move = (e: PointerEvent) => editor.pointerMove(input(e));
+    const up = (e: PointerEvent) => {
+      if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+      editor.pointerUp(input(e));
+    };
+    const leave = () => {
+      if (!editor.dragging) editor.pointerLeave();
+    };
+    // passive: false, or the browser zooms the whole page on a pinch instead of letting us zoom the board
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const p = input(e);
+      const scale = e.deltaMode === 1 ? 16 : 1;
+      editor.wheel(p.screen, e.deltaX * scale, e.deltaY * scale, e.ctrlKey || e.metaKey);
+    };
+    const dblclick = (e: MouseEvent) => {
+      const p = input(e);
+      const shape = editor.shapeAt(p.world);
+      if (shape) editor.startEditing(shape.id);
+      else {
+        // a double click on empty paper starts a text right there
+        const id = editor.create('text', { x: p.world.x - 4, y: p.world.y - 16 });
+        editor.startEditing(id);
+      }
+    };
+    canvas.addEventListener('pointerdown', down);
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('pointerleave', leave);
+    canvas.addEventListener('wheel', wheel, { passive: false });
+    canvas.addEventListener('dblclick', dblclick);
+    return () => {
+      canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerup', up);
+      canvas.removeEventListener('pointercancel', up);
+      canvas.removeEventListener('pointerleave', leave);
+      canvas.removeEventListener('wheel', wheel);
+      canvas.removeEventListener('dblclick', dblclick);
+    };
+  }, [editor]);
+
+  return <canvas ref={ref} className={styles.canvas} tabIndex={0} aria-label={label} role="application" />;
+}
