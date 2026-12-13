@@ -1,0 +1,17 @@
+.editor {
+  position: absolute;
+  z-index: 5;
+  margin: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.editor[data-centred] {
+  text-align: center;
+}
