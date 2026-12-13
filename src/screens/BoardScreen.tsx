@@ -15,6 +15,7 @@ import { Minimap } from '@/ui/Minimap';
 import { Shortcuts } from '@/ui/Shortcuts';
 import { Find } from '@/ui/Find';
 import { Announcer } from '@/ui/Announcer';
+import { EmptyHint } from '@/ui/EmptyHint';
 import { TopBar } from '@/ui/TopBar';
 import styles from './BoardScreen.module.css';
 
@@ -119,6 +120,7 @@ export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Sch
         <main className={styles.screen}>
           <h1 className="visually-hidden">{board.meta.title}</h1>
           <Canvas palette={palette} label={`Доска «${board.meta.title}»`} />
+          <EmptyHint />
           <TextEditor />
           <TopBar
             title={board.meta.title}

@@ -1,0 +1,38 @@
+.hint {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  text-align: center;
+  color: var(--ink-faint);
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.hint[data-faded] {
+  opacity: 0.35;
+}
+
+.hint p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--ink-soft);
+}
+
+.hint kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--panel);
+  font: 500 11.5px var(--mono);
+  color: var(--ink-soft);
+}
