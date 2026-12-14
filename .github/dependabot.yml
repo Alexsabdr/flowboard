@@ -7,11 +7,11 @@ updates:
     schedule:
       interval: monthly
     ignore:
-      - dependency-name: "*"
+      - dependency-name: '*'
         update-types: [version-update:semver-major]
     groups:
       dependencies:
-        patterns: ["*"]
+        patterns: ['*']
 
   # workflow actions: all of them together in one pull request
   - package-ecosystem: github-actions
@@ -20,4 +20,4 @@ updates:
       interval: monthly
     groups:
       actions:
-        patterns: ["*"]
+        patterns: ['*']
