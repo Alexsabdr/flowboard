@@ -3,7 +3,7 @@
   "short_name": "Flowboard",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f3efe6",
+  "background_color": "#ffffff",
   "theme_color": "#1f3a5f",
   "lang": "ru",
   "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]

@@ -3,7 +3,7 @@
  * Everything the canvas cannot read from CSS lives in render/palette.ts and mirrors these values.
  */
 :root {
-  --sheet: #f3efe6;
+  --sheet: #ffffff;
   --panel: #fffdf8;
   --panel-raised: #ffffff;
   --ink: #26303b;

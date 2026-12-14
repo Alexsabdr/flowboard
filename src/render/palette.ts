@@ -31,7 +31,7 @@ const DARK_TONES: Record<string, string> = {
 };
 
 export const LIGHT: Palette = {
-  sheet: '#f3efe6',
+  sheet: '#ffffff',
   dot: 'rgba(38, 48, 59, 0.16)',
   dotStrong: 'rgba(38, 48, 59, 0.3)',
   accent: '#e0703a',
