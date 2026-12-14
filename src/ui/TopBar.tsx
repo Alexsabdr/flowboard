@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { initials, type Identity } from '@/lib/identity';
 import type { Scheme } from '@/lib/scheme';
 import { Icon } from './Icon';
+import { plural } from '@/lib/time';
 import { Logo } from './Logo';
 import { Popover } from './Popover';
 import { serializeBoard } from '@/model/boardFile';
@@ -105,7 +106,7 @@ export function TopBar({
 }) {
   const editor = useEditor();
   const palette = usePalette();
-  const { settings, count } = useEditorState();
+  const { settings, count, saveState } = useEditorState();
   // the selection if there is one, otherwise the whole board
   const exported = () => (editor.selection.size ? editor.selected() : editor.doc.shapes());
   const exportPng = async () => {
@@ -130,7 +131,12 @@ export function TopBar({
         </a>
         <Logo size={24} />
         <Title title={title} onRename={onRename} />
-        <span className={styles.count}>{count}</span>
+        <span className={styles.count} title={`${count} ${plural(count, ['фигура', 'фигуры', 'фигур'])}`}>
+          {count}
+        </span>
+        <span className={styles.save} data-state={saveState} role="status">
+          {saveState === 'error' ? 'Не сохранилось' : saveState === 'pending' ? 'Сохраняю…' : 'Сохранено'}
+        </span>
       </header>
       <div className={styles.right}>
         <Presence identity={identity} onIdentity={onIdentity} />

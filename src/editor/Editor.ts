@@ -27,6 +27,8 @@ export interface Style {
   route: Shape['route'];
 }
 
+export type SaveState = 'saved' | 'pending' | 'error';
+
 export interface Settings {
   grid: boolean;
   snap: boolean;
@@ -43,6 +45,7 @@ export interface EditorState {
   menu: Vec | null;
   /** The peer whose view this screen is following. */
   following: Peer | null;
+  saveState: SaveState;
   /** A press-drag is under way: floating panels step aside. */
   dragging: boolean;
   canUndo: boolean;
@@ -88,6 +91,7 @@ export class Editor {
   ports: string | null = null;
   menu: Vec | null = null;
   following: string | null = null;
+  saveState: SaveState = 'saved';
   peers: Peer[] = [];
   pointer: Vec | null = null;
   cursor = 'default';
@@ -154,6 +158,7 @@ export class Editor {
         editing: this.editing,
         dragging: this.active !== null,
         menu: this.menu,
+        saveState: this.saveState,
         following: this.peers.find((p) => p.id === this.following) ?? null,
         canUndo: this.history.canUndo,
         canRedo: this.history.canRedo,
@@ -454,6 +459,12 @@ export class Editor {
   closeMenu() {
     if (!this.menu) return;
     this.menu = null;
+    this.changed();
+  }
+
+  setSaveState(state: SaveState) {
+    if (state === this.saveState) return;
+    this.saveState = state;
     this.changed();
   }
 

@@ -64,12 +64,23 @@ export function useBoard(id: string, identity: Identity): [BoardState, (patch: P
       const save = () => {
         timer = 0;
         current = { ...current, updatedAt: Date.now(), shapes: doc.shapes().length };
-        void saveContent(id, doc.snapshot());
-        void saveBoard(current);
+        Promise.all([saveContent(id, doc.snapshot()), saveBoard(current)]).then(
+          () => !timer && editor.setSaveState('saved'),
+          () => editor.setSaveState('error'),
+        );
       };
       const unsubscribe = doc.subscribe(() => {
+        editor.setSaveState('pending');
         if (!timer) timer = window.setTimeout(save, SAVE_DELAY);
       });
+      // closing the tab inside the save delay would lose the last edit
+      const flush = () => {
+        if (timer) {
+          clearTimeout(timer);
+          save();
+        }
+      };
+      window.addEventListener('pagehide', flush);
 
       // presence: who else is here, where their pointer is, what they selected
       const announce = () =>
@@ -108,6 +119,7 @@ export function useBoard(id: string, identity: Identity): [BoardState, (patch: P
           save();
         }
         unsubscribe();
+        window.removeEventListener('pagehide', flush);
         offRender();
         offCamera();
         clearTimeout(cameraTimer);
