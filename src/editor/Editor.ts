@@ -14,7 +14,7 @@ import { reorder, type Reorder } from '@/model/order';
 import { readingOrder as findReadingOrder } from '@/model/search';
 import type { Peer } from '@/model/sync';
 import { createShape, FILLS, INK, isBlock, type Shape, type ShapeKind, type ShapePatch } from '@/model/types';
-import { shapeBounds } from '@/render/draw';
+import { shapeBounds, type GridStyle } from '@/render/draw';
 import { createTools, portPoints } from './tools';
 import type { KeyInput, PointerInput, Tool, ToolName } from './types';
 
@@ -33,6 +33,7 @@ export interface Settings {
   grid: boolean;
   snap: boolean;
   minimap: boolean;
+  gridStyle: GridStyle;
 }
 
 /** What the React side shows: a new object whenever any of it changes, so it works with useSyncExternalStore. */
@@ -96,7 +97,7 @@ export class Editor {
   peers: Peer[] = [];
   pointer: Vec | null = null;
   cursor = 'default';
-  settings: Settings = { grid: true, snap: true, minimap: true };
+  settings: Settings = { grid: true, snap: true, minimap: true, gridStyle: 'dots' };
   style: Style = {
     stroke: INK.graphite,
     fill: FILLS.paper,

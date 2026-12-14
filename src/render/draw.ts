@@ -28,7 +28,10 @@ export interface Scene {
   /** Dots around a hovered shape to pull a new line from. */
   ports?: Vec[];
   grid: boolean;
+  gridStyle?: GridStyle;
 }
+
+export type GridStyle = 'dots' | 'lines';
 
 export const FONT = '"Onest Variable", system-ui, sans-serif';
 export const HANDLE_SIZE = 8;
@@ -40,13 +43,42 @@ export function shapeBounds(s: Shape, lookup: ShapeLookup): Box {
   return boxOf(s);
 }
 
-function drawGrid(ctx: CanvasRenderingContext2D, camera: Camera, width: number, height: number, p: Palette) {
+function drawGrid(
+  ctx: CanvasRenderingContext2D,
+  camera: Camera,
+  width: number,
+  height: number,
+  p: Palette,
+  style: GridStyle,
+) {
   // the step doubles as you zoom out, so the dots never turn into a grey haze
   let step = 20;
   while (step * camera.zoom < 14) step *= 2;
   const view = visibleBox(camera, width, height);
   const startX = Math.floor(view.x / step) * step;
   const startY = Math.floor(view.y / step) * step;
+  if (style === 'lines') {
+    // graph paper: thin lines, every fifth one darker
+    ctx.lineWidth = 1 / camera.zoom;
+    for (const [axis, from, to] of [
+      ['x', startX, view.x + view.w],
+      ['y', startY, view.y + view.h],
+    ] as const) {
+      for (let v = from; v < to; v += step) {
+        ctx.strokeStyle = Math.round(v / step) % 5 === 0 ? p.dotStrong : p.dot;
+        ctx.beginPath();
+        if (axis === 'x') {
+          ctx.moveTo(v, view.y);
+          ctx.lineTo(v, view.y + view.h);
+        } else {
+          ctx.moveTo(view.x, v);
+          ctx.lineTo(view.x + view.w, v);
+        }
+        ctx.stroke();
+      }
+    }
+    return;
+  }
   const r = Math.max(0.8, Math.min(1.4, camera.zoom)) / camera.zoom;
   for (let x = startX; x < view.x + view.w; x += step) {
     for (let y = startY; y < view.y + view.h; y += step) {
@@ -364,7 +396,7 @@ export function draw(ctx: CanvasRenderingContext2D, scene: Scene, width: number,
     -camera.y * dpr * camera.zoom,
   );
 
-  if (scene.grid) drawGrid(ctx, camera, width, height, p);
+  if (scene.grid) drawGrid(ctx, camera, width, height, p, scene.gridStyle ?? 'dots');
 
   for (const s of scene.shapes) drawShape(ctx, s, scene, p);
   if (scene.draft) {

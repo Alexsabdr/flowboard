@@ -157,6 +157,26 @@ export function TopBar({
                 <Icon name="grid" /> Сетка
                 <span className={styles.check} />
               </button>
+              {settings.grid && (
+                <div className={styles.segment} role="radiogroup" aria-label="Вид сетки">
+                  {(
+                    [
+                      ['dots', 'Точки'],
+                      ['lines', 'Клетка'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={settings.gridStyle === value}
+                      onClick={() => editor.setSettings({ gridStyle: value })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <button
                 type="button"
                 role="menuitemcheckbox"

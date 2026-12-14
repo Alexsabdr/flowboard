@@ -53,6 +53,7 @@ export function Canvas({ palette, label }: { palette: Palette; label: string }) 
           target: editor.target,
           ports: editor.portsToDraw(),
           grid: editor.settings.grid,
+          gridStyle: editor.settings.gridStyle,
         },
         width,
         height,
