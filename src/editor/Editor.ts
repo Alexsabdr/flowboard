@@ -38,6 +38,7 @@ export interface Settings {
 /** What the React side shows: a new object whenever any of it changes, so it works with useSyncExternalStore. */
 export interface EditorState {
   tool: ToolName;
+  toolLocked: boolean;
   selection: Shape[];
   zoom: number;
   editing: string | null;
@@ -153,6 +154,7 @@ export class Editor {
     if (!this.state) {
       this.state = {
         tool: this.tool,
+        toolLocked: this.toolLocked,
         selection: this.selected(),
         zoom: this.camera.zoom,
         editing: this.editing,
@@ -501,7 +503,11 @@ export class Editor {
 
   // —— input ———————————————————————————————————————————————————————
 
-  setTool(tool: ToolName) {
+  /** A double-clicked tool stays in hand after drawing: ten stickers in a row without going back to the bar. */
+  toolLocked = false;
+
+  setTool(tool: ToolName, lock = false) {
+    this.toolLocked = lock && tool !== 'select' && tool !== 'hand';
     this.active?.cancel();
     this.active = null;
     this.tool = tool;
@@ -511,6 +517,11 @@ export class Editor {
       this.ports = null;
     }
     this.changed();
+  }
+
+  /** A shape was just drawn: back to selecting, unless the tool is locked. */
+  toolDone() {
+    if (!this.toolLocked) this.setTool('select');
   }
 
   setSettings(patch: Partial<Settings>) {
@@ -661,7 +672,9 @@ export class Editor {
             })),
           ),
         );
-      return shapes.length > 0;
+      // nothing selected: the arrows move the board instead
+      if (!shapes.length) this.panBy(-dx * 40, -dy * 40);
+      return true;
     }
     if (k.code === 'BracketRight') {
       this.arrange('forward');

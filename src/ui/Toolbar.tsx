@@ -26,7 +26,7 @@ const GROUPS: { tool: ToolName; icon: IconName; label: string; key: string }[][]
 /** The pencil case on the left: one tool at a time, each with its key. */
 export function Toolbar() {
   const editor = useEditor();
-  const { tool } = useEditorState();
+  const { tool, toolLocked } = useEditorState();
   return (
     <div className={styles.toolbar} role="toolbar" aria-label="Инструменты" aria-orientation="vertical">
       {GROUPS.map((group, i) => (
@@ -39,7 +39,9 @@ export function Toolbar() {
               aria-pressed={tool === t.tool}
               aria-label={t.label}
               aria-keyshortcuts={t.key}
+              data-locked={(tool === t.tool && toolLocked) || undefined}
               onClick={() => editor.setTool(t.tool)}
+              onDoubleClick={() => editor.setTool(t.tool, true)}
             >
               <Icon name={t.icon} />
               <span className={styles.tip} aria-hidden>

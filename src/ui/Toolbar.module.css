@@ -51,6 +51,19 @@
   color: var(--navy-ink);
 }
 
+/* a locked tool wears a small padlock dot */
+.tool[data-locked]::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--navy);
+}
+
 .tip {
   position: absolute;
   left: calc(100% + 10px);

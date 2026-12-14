@@ -403,7 +403,7 @@ function boxTool(editor: Editor, kind: ShapeKind): Tool {
       editor.draft = null;
       start = null;
       const id = editor.create(kind, box);
-      editor.setTool('select');
+      editor.toolDone();
       editor.select([id]);
       if (kind === 'text' || kind === 'note') editor.startEditing(id);
     },
@@ -485,7 +485,7 @@ function connectorTool(editor: Editor): Tool {
       editor.target = null;
       if (!tooShort) {
         const id = editor.create('connector', draftFor(to));
-        editor.setTool('select');
+        editor.toolDone();
         editor.select([id]);
       }
       from = null;

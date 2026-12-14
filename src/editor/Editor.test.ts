@@ -229,4 +229,17 @@ describe('Editor', () => {
     editor.wheel({ x: 0, y: 0 }, 0, 10, false);
     expect(editor.getState().following).toBeNull();
   });
+
+  it('keeps a locked tool after drawing, and pans with arrows when nothing is selected', () => {
+    const editor = setup();
+    editor.setTool('rect', true);
+    click(editor, 100, 100);
+    click(editor, 400, 100);
+    expect(editor.tool).toBe('rect');
+    expect(editor.doc.shapes()).toHaveLength(2);
+    editor.setTool('select');
+    editor.select([]);
+    editor.keyDown(key('ArrowRight', { key: 'ArrowRight' }));
+    expect(editor.camera.x).toBe(40);
+  });
 });
