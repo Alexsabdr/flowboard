@@ -158,7 +158,12 @@ function selectTool(editor: Editor): Tool {
   const resize = (e: PointerInput, d: Extract<Drag, { kind: 'resize' }>) => {
     const pointer = { x: e.world.x - d.offset.x, y: e.world.y - d.offset.y };
     const keepRatio = e.shift || d.originals.length > 1 || d.originals.some((s) => s.kind === 'path');
-    const next = resizeBox(d.area, d.handle, pointer, { keepRatio, fromCenter: e.alt });
+    // with the grid on, the dragged edge lands on a grid line, so sizes come out round
+    const snapped =
+      editor.settings.grid && editor.settings.snap && !e.mod
+        ? { x: snapToGrid(pointer.x, GRID / 2), y: snapToGrid(pointer.y, GRID / 2) }
+        : pointer;
+    const next = resizeBox(d.area, d.handle, snapped, { keepRatio, fromCenter: e.alt });
     editor.update(
       d.originals
         .filter((s) => s.kind !== 'connector')

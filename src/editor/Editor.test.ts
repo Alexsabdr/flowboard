@@ -242,4 +242,15 @@ describe('Editor', () => {
     editor.keyDown(key('ArrowRight', { key: 'ArrowRight' }));
     expect(editor.camera.x).toBe(40);
   });
+
+  it('resizes to the grid when it is on, and freely with Ctrl', () => {
+    const editor = setup();
+    editor.setSettings({ grid: true, snap: true });
+    const id = editor.create('rect', { x: 100, y: 100, w: 100, h: 100 });
+    editor.select([id]);
+    drag(editor, [204, 204], [287, 263]);
+    expect(editor.doc.get(id)).toMatchObject({ w: 180, h: 160 });
+    drag(editor, [284, 264], [297, 271], { mod: true });
+    expect(editor.doc.get(id)).toMatchObject({ w: 193, h: 167 });
+  });
 });
