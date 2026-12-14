@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Editor } from '@/editor/Editor';
+import { Editor, type Settings } from '@/editor/Editor';
 import { visibleBox, type Camera } from '@/geometry/camera';
 import { Doc } from '@/model/doc';
 import { newId } from '@/model/ids';
@@ -21,6 +21,18 @@ function loadCamera(id: string): Camera | null {
     return c && [c.x, c.y, c.zoom].every(Number.isFinite) && c.zoom > 0 ? c : null;
   } catch {
     return null;
+  }
+}
+
+const SETTINGS_KEY = 'flowboard.settings';
+
+/** Grid, snapping and the minimap are a habit of the person, so they apply to every board. */
+function loadSettings(): Partial<Settings> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
+    return saved && typeof saved === 'object' ? saved : {};
+  } catch {
+    return {};
   }
 }
 
@@ -54,6 +66,7 @@ export function useBoard(id: string, identity: Identity): [BoardState, (patch: P
       doc.receive(await loadContent(id));
       if (cancelled) return;
       const editor = new Editor(doc);
+      editor.setSettings(loadSettings());
       const camera = loadCamera(id);
       if (camera) editor.restoreCamera(camera);
       const sync =
@@ -101,7 +114,10 @@ export function useBoard(id: string, identity: Identity): [BoardState, (patch: P
       let cameraTimer = 0;
       const offCamera = editor.subscribe(() => {
         clearTimeout(cameraTimer);
-        cameraTimer = window.setTimeout(() => saveCamera(id, editor.camera), 300);
+        cameraTimer = window.setTimeout(() => {
+          saveCamera(id, editor.camera);
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(editor.settings));
+        }, 300);
       });
       const offPeers = sync?.onPeers(() => {
         editor.setPeers([...sync.peers.values()] as Peer[]);
