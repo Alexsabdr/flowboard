@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useBoard } from '@/app/useBoard';
 import type { Editor } from '@/editor/Editor';
-import { loadIdentity } from '@/lib/identity';
+import { loadIdentity, resolveColor, saveIdentity, type Identity } from '@/lib/identity';
 import type { Scheme } from '@/lib/scheme';
 import { DARK, LIGHT } from '@/render/palette';
 import { Canvas } from '@/ui/Canvas';
@@ -92,9 +92,22 @@ function MinimapToggle() {
 }
 
 export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Scheme; setScheme: (s: Scheme) => void }) {
-  const [identity] = useState(loadIdentity);
+  const [identity, setIdentityState] = useState(loadIdentity);
+  const setIdentity = useCallback((next: Identity) => {
+    saveIdentity(next);
+    setIdentityState(next);
+  }, []);
   const [board, update] = useBoard(id, identity);
   const editor = board.status === 'ready' ? board.editor : null;
+
+  useEffect(() => {
+    if (!editor) return;
+    const off = editor.subscribe(() => {
+      const color = resolveColor({ id: editor.doc.peer, color: identity.color }, editor.peers);
+      if (color !== identity.color) setIdentity({ ...identity, color });
+    });
+    return () => void off();
+  }, [editor, identity, setIdentity]);
   const palette = useMemo(() => (scheme === 'dark' ? DARK : LIGHT), [scheme]);
   const [help, setHelp] = useState(false);
   const openHelp = useCallback(() => setHelp(true), []);
@@ -127,6 +140,7 @@ export function BoardScreen({ id, scheme, setScheme }: { id: string; scheme: Sch
             title={board.meta.title}
             onRename={(title) => update({ title })}
             identity={identity}
+            onIdentity={setIdentity}
             scheme={scheme}
             setScheme={setScheme}
             onHelp={openHelp}

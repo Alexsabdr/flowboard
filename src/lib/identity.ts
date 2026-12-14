@@ -38,3 +38,14 @@ export function saveIdentity(identity: Identity) {
 
 /** Two letters for an avatar: «Выдра» → «Вы». */
 export const initials = (name: string) => name.trim().slice(0, 2) || '?';
+
+/**
+ * Two tabs that drew the same colour would look like one person. The tab with the larger id gives way and
+ * takes the first colour nobody uses, so exactly one of them changes.
+ */
+export function resolveColor(mine: { id: string; color: string }, peers: { id: string; color: string }[]): string {
+  const clash = peers.some((p) => p.color === mine.color && p.id < mine.id);
+  if (!clash) return mine.color;
+  const taken = new Set(peers.map((p) => p.color));
+  return PEER_COLORS.find((c) => !taken.has(c)) ?? mine.color;
+}
