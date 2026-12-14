@@ -51,7 +51,7 @@
 
 .grid h3 {
   margin: 14px 0 6px;
-  font: 600 11px var(--mono);
+  font: 500 11px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: var(--ink-faint);

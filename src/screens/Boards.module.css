@@ -68,7 +68,7 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 14px;
-  font: 600 11.5px var(--mono);
+  font: 500 11.5px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: var(--ink-faint);

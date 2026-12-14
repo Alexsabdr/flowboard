@@ -111,4 +111,19 @@
   .tip {
     display: none;
   }
+
+  /* nine tools and three dividers fit across a 360 px phone */
+  .tool {
+    width: 32px;
+    height: 36px;
+  }
+
+  .toolbar {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .group + .group {
+    padding-left: 4px;
+  }
 }
