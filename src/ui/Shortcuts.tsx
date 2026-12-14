@@ -61,7 +61,11 @@ export function Shortcuts({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!;
-    if (!dialog.open) dialog.showModal?.();
+    // an old browser without modal dialogs still gets the sheet, just not modal
+    if (!dialog.open) {
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+    }
     return () => dialog.close?.();
   }, []);
   return (
