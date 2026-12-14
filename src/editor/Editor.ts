@@ -299,7 +299,12 @@ export class Editor {
   }
 
   deleteSelection() {
-    const ids = new Set(this.selection);
+    // a locked shape is safe from a stray Delete: unlock it first
+    const ids = new Set(
+      this.selected()
+        .filter((s) => !s.locked)
+        .map((s) => s.id),
+    );
     if (ids.size === 0) return;
     // lines attached to a deleted shape would point at nothing: they go with it
     for (const id of this.connectors) {

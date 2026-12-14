@@ -253,4 +253,26 @@ describe('Editor', () => {
     drag(editor, [284, 264], [297, 271], { mod: true });
     expect(editor.doc.get(id)).toMatchObject({ w: 193, h: 167 });
   });
+
+  it('does not delete a locked shape', () => {
+    const editor = setup();
+    const locked = editor.create('rect', { locked: true });
+    const free = editor.create('rect', { x: 300 });
+    editor.selectAll();
+    editor.keyDown(key('Delete'));
+    expect(editor.doc.get(locked)).toBeDefined();
+    expect(editor.doc.get(free)).toBeUndefined();
+  });
+
+  it('drops a half-drawn shape on Escape', () => {
+    const editor = setup();
+    editor.setTool('pen');
+    editor.pointerDown(at(10, 10));
+    editor.pointerMove(at(80, 40));
+    expect(editor.draft).not.toBeNull();
+    editor.keyDown(key('Escape'));
+    editor.pointerUp(at(80, 40));
+    expect(editor.draft).toBeNull();
+    expect(editor.doc.shapes()).toHaveLength(0);
+  });
 });
