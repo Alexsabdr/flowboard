@@ -28,7 +28,11 @@ async function createFrom(template: Template) {
 /** A board from a saved file: its shapes become edits of a new document, like any other board. */
 async function openFile(): Promise<string | null> {
   const text = await pickTextFile('.json,application/json');
-  if (text === null) return null;
+  return text === null ? null : importBoard(text);
+}
+
+/** Returns an error to show, or null once the new board is open. */
+async function importBoard(text: string): Promise<string | null> {
   try {
     const { title, shapes } = parseBoard(text);
     const doc = new Doc('file');
@@ -49,6 +53,7 @@ export function Boards({ scheme, setScheme }: { scheme: Scheme; setScheme: (s: S
   const [confirm, setConfirm] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [dropping, setDropping] = useState(false);
   const shown = boards?.filter((b) => normalize(b.title).includes(normalize(query.trim()))) ?? null;
   const palette = useMemo(() => (scheme === 'dark' ? DARK : LIGHT), [scheme]);
 
@@ -90,7 +95,23 @@ export function Boards({ scheme, setScheme }: { scheme: Scheme; setScheme: (s: S
         </button>
       </header>
 
-      <main className={styles.main}>
+      <main
+        className={styles.main}
+        data-dropping={dropping || undefined}
+        // a board file dropped anywhere on the page opens as a new board
+        onDragOver={(e) => {
+          if (![...e.dataTransfer.types].includes('Files')) return;
+          e.preventDefault();
+          setDropping(true);
+        }}
+        onDragLeave={(e) => e.currentTarget === e.target && setDropping(false)}
+        onDrop={async (e) => {
+          e.preventDefault();
+          setDropping(false);
+          const file = e.dataTransfer.files[0];
+          if (file) setFileError(await importBoard(await file.text()));
+        }}
+      >
         <section className={styles.intro}>
           <h1>
             Схемы, стикеры и стрелки —<br />

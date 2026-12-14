@@ -272,3 +272,10 @@
   outline: none;
   border-color: var(--accent);
 }
+
+.main[data-dropping] {
+  outline: 2px dashed var(--accent);
+  outline-offset: -8px;
+  border-radius: 18px;
+  background: var(--accent-soft);
+}
