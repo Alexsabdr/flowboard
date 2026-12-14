@@ -275,4 +275,12 @@ describe('Editor', () => {
     expect(editor.draft).toBeNull();
     expect(editor.doc.shapes()).toHaveLength(0);
   });
+
+  it('fits the board when a remembered view would show nothing', () => {
+    const editor = new Editor(new Doc('me'));
+    editor.create('rect', { x: 0, y: 0, w: 100, h: 100 });
+    editor.restoreCamera({ x: 5000, y: 5000, zoom: 1 });
+    editor.setSize(375, 700);
+    expect(editor.shapesIn(editor.view())).toHaveLength(1);
+  });
 });

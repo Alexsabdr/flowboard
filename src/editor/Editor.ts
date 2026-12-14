@@ -412,11 +412,23 @@ export class Editor {
     this.restored = true;
   }
 
+  view(): Box {
+    return {
+      x: this.camera.x,
+      y: this.camera.y,
+      w: this.size.width / this.camera.zoom,
+      h: this.size.height / this.camera.zoom,
+    };
+  }
+
   setSize(width: number, height: number) {
     const first = this.size.width === 0 && width > 0 && !this.restored;
     this.size = { width, height };
     // a board opens showing all of itself, not wherever the sheet's origin happens to be
     if (first && this.doc.shapes().length) this.zoomToFit();
+    // a remembered view from a wider screen may show nothing at all here (a phone): then fit too
+    if (this.restored && this.size.width === width && this.doc.shapes().length && !this.shapesIn(this.view()).length)
+      this.zoomToFit();
     this.render();
   }
 
