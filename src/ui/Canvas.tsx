@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { PointerInput } from '@/editor/types';
 import { draw } from '@/render/draw';
+import { CursorSmoother } from '@/render/smooth';
 import type { Palette } from '@/render/palette';
 import { useEditor } from './useEditor';
 import styles from './Canvas.module.css';
@@ -19,9 +20,15 @@ export function Canvas({ palette, label }: { palette: Palette; label: string }) 
     const canvas = ref.current!;
     const ctx = canvas.getContext('2d');
     let frame = 0;
+    let last = performance.now();
+    const cursors = new CursorSmoother();
     const paint = () => {
       frame = 0;
       if (!ctx) return;
+      const now = performance.now();
+      const smooth = cursors.step(new Map(editor.peers.map((p) => [p.id, p.cursor])), now - last);
+      last = now;
+      const peers = editor.peers.map((p) => ({ ...p, cursor: smooth.positions.get(p.id) ?? p.cursor }));
       const { width, height } = editor.size;
       const view = {
         x: editor.camera.x,
@@ -41,7 +48,7 @@ export function Canvas({ palette, label }: { palette: Palette; label: string }) 
           editing: editor.editing,
           marquee: editor.marquee,
           guides: editor.guides,
-          peers: editor.peers,
+          peers,
           draft: editor.draft,
           target: editor.target,
           ports: editor.portsToDraw(),
@@ -52,6 +59,8 @@ export function Canvas({ palette, label }: { palette: Palette; label: string }) 
         palette,
       );
       canvas.style.cursor = editor.cursor;
+      // keep drawing until the other people's cursors have caught up
+      if (smooth.moving) frame = requestAnimationFrame(paint);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(paint);
