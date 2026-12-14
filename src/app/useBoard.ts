@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Editor } from '@/editor/Editor';
 import { visibleBox, type Camera } from '@/geometry/camera';
 import { Doc } from '@/model/doc';
@@ -34,6 +34,11 @@ function saveCamera(id: string, camera: Camera) {
  */
 export function useBoard(id: string, identity: Identity): [BoardState, (patch: Partial<BoardMeta>) => void] {
   const [state, setState] = useState<BoardState>({ status: 'loading' });
+  // a new name or colour goes out with the next presence message; it must not reopen the board
+  const who = useRef(identity);
+  useEffect(() => {
+    who.current = identity;
+  }, [identity]);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,7 +74,7 @@ export function useBoard(id: string, identity: Identity): [BoardState, (patch: P
       // presence: who else is here, where their pointer is, what they selected
       const announce = () =>
         sync?.announce({
-          ...identity,
+          ...who.current,
           cursor: editor.pointer,
           selection: [...editor.selection],
           view: visibleBox(editor.camera, editor.size.width, editor.size.height),
@@ -115,7 +120,7 @@ export function useBoard(id: string, identity: Identity): [BoardState, (patch: P
       cancelled = true;
       cleanup();
     };
-  }, [id, identity]);
+  }, [id]);
 
   const rename = (patch: Partial<BoardMeta>) => {
     if (state.status !== 'ready') return;

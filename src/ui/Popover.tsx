@@ -7,11 +7,13 @@ export function Popover({
   button,
   children,
   className,
+  buttonStyle,
 }: {
   label: string;
   button: ReactNode;
   children: (close: () => void) => ReactNode;
   className?: string;
+  buttonStyle?: React.CSSProperties;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -41,6 +43,7 @@ export function Popover({
       <button
         type="button"
         className={className}
+        style={buttonStyle}
         aria-label={label}
         title={label}
         aria-expanded={open}

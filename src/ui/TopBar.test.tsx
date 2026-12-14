@@ -13,6 +13,7 @@ describe('TopBar', () => {
         title="Без названия"
         onRename={onRename}
         identity={identity}
+        onIdentity={() => {}}
         scheme="light"
         setScheme={() => {}}
         onHelp={() => {}}
@@ -32,6 +33,7 @@ describe('TopBar', () => {
         title="Доска"
         onRename={() => {}}
         identity={identity}
+        onIdentity={() => {}}
         scheme="light"
         setScheme={setScheme}
         onHelp={() => {}}
@@ -51,6 +53,7 @@ describe('TopBar', () => {
         title="Доска"
         onRename={() => {}}
         identity={identity}
+        onIdentity={() => {}}
         scheme="light"
         setScheme={() => {}}
         onHelp={() => {}}
@@ -61,5 +64,25 @@ describe('TopBar', () => {
     expect(screen.getByLabelText('На доске: Выдра (вы), Лиса')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Следить за Лиса' }));
     expect(editor.getState().following?.name).toBe('Лиса');
+  });
+
+  it('lets you change the name others see', () => {
+    const onIdentity = vi.fn();
+    renderWithEditor(
+      <TopBar
+        title="Доска"
+        onRename={() => {}}
+        identity={identity}
+        onIdentity={onIdentity}
+        scheme="light"
+        setScheme={() => {}}
+        onHelp={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /это вы/ }));
+    const input = screen.getByLabelText('Как вас видят другие');
+    fireEvent.change(input, { target: { value: 'Саша' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(onIdentity).toHaveBeenCalledWith({ name: 'Саша', color: '#1f4e8c' });
   });
 });

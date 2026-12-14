@@ -38,7 +38,7 @@ function Title({ title, onRename }: { title: string; onRename: (t: string) => vo
 }
 
 /** Who is on the board right now: you first, then everyone in other tabs. */
-function Presence({ identity }: { identity: Identity }) {
+function Presence({ identity, onIdentity }: { identity: Identity; onIdentity: (i: Identity) => void }) {
   const editor = useEditor();
   const { following } = useEditorState();
   const peers = editor.peers;
@@ -61,14 +61,27 @@ function Presence({ identity }: { identity: Identity }) {
           {initials(p.name)}
         </button>
       ))}
-      <span
-        className={styles.avatar}
-        data-self
-        style={{ background: identity.color }}
-        title={`${identity.name} — это вы`}
+      <Popover
+        label={`${identity.name} — это вы. Изменить имя`}
+        className={`${styles.avatar} ${styles.self}`}
+        buttonStyle={{ background: identity.color }}
+        button={initials(identity.name)}
       >
-        {initials(identity.name)}
-      </span>
+        {(close) => (
+          <form
+            className={styles.nameForm}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const name = new FormData(e.currentTarget).get('name')?.toString().trim();
+              if (name) onIdentity({ ...identity, name: name.slice(0, 24) });
+              close();
+            }}
+          >
+            <label htmlFor="self-name">Как вас видят другие</label>
+            <input id="self-name" name="name" defaultValue={identity.name} maxLength={24} autoFocus />
+          </form>
+        )}
+      </Popover>
     </div>
   );
 }
@@ -77,6 +90,7 @@ export function TopBar({
   title,
   onRename,
   identity,
+  onIdentity,
   scheme,
   setScheme,
   onHelp,
@@ -84,6 +98,7 @@ export function TopBar({
   title: string;
   onRename: (t: string) => void;
   identity: Identity;
+  onIdentity: (i: Identity) => void;
   scheme: Scheme;
   setScheme: (s: Scheme) => void;
   onHelp: () => void;
@@ -118,7 +133,7 @@ export function TopBar({
         <span className={styles.count}>{count}</span>
       </header>
       <div className={styles.right}>
-        <Presence identity={identity} />
+        <Presence identity={identity} onIdentity={onIdentity} />
         <Popover label="Ещё" className={styles.menuBtn} button={<Icon name="more" />}>
           {(close) => (
             <div className={styles.menu} role="menu">
