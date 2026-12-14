@@ -283,4 +283,16 @@ describe('Editor', () => {
     editor.setSize(375, 700);
     expect(editor.shapesIn(editor.view())).toHaveLength(1);
   });
+
+  it('turns pasted text into a sticky, and a list into one sticky per line', () => {
+    const editor = setup();
+    editor.pointerMove(at(500, 300));
+    expect(editor.pasteText('Позвонить клиенту')).toBe(true);
+    expect(editor.selected()[0]).toMatchObject({ kind: 'note', text: 'Позвонить клиенту', x: 416, y: 216 });
+    editor.pasteText('- первое\n2. второе\n\n• третье');
+    expect(editor.selected().map((s) => s.text)).toEqual(['первое', 'второе', 'третье']);
+    editor.undo();
+    expect(editor.doc.shapes()).toHaveLength(1);
+    expect(editor.pasteText('   ')).toBe(false);
+  });
 });

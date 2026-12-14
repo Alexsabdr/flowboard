@@ -62,14 +62,7 @@ function useBoardKeys(editor: Editor | null, onHelp: () => void, onFind: () => v
     const paste = (e: ClipboardEvent) => {
       if (typing(e.target)) return;
       const text = e.clipboardData?.getData('text/plain') ?? '';
-      if (editor.paste(text)) e.preventDefault();
-      else if (text.trim()) {
-        // plain text from elsewhere becomes a sticky note under the pointer
-        const at = editor.pointer ?? editor.toWorld({ x: editor.size.width / 2, y: editor.size.height / 2 });
-        const id = editor.create('note', { x: at.x - 84, y: at.y - 84, text: text.trim().slice(0, 2000) });
-        editor.select([id]);
-        e.preventDefault();
-      }
+      if (editor.paste(text) || editor.pasteText(text)) e.preventDefault();
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);

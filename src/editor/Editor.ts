@@ -384,6 +384,27 @@ export class Editor {
     return true;
   }
 
+  /**
+   * Plain text from elsewhere becomes a sticky note under the pointer; a list of lines becomes a column
+   * of notes, one per line — paste a list of ideas and they are ready to sort.
+   */
+  pasteText(text: string): boolean {
+    const lines = text
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim())
+      .filter(Boolean);
+    if (!lines.length) return false;
+    const at = this.pointer ?? this.toWorld({ x: this.size.width / 2, y: this.size.height / 2 });
+    const items = lines.length > 1 && lines.length <= 30 ? lines : [text.trim().slice(0, 2000)];
+    const ids = this.history.transact(() =>
+      items.map((t, i) =>
+        this.create('note', { x: at.x - 84 + (i % 5) * 188, y: at.y - 84 + Math.floor(i / 5) * 188, text: t }),
+      ),
+    );
+    this.select(ids);
+    return true;
+  }
+
   duplicateSelection() {
     const shapes = this.selected();
     if (!shapes.length) return;
