@@ -69,4 +69,18 @@ describe('History', () => {
     history.update([{ id: 's', fields: { y: 5 } }]);
     expect(history.canRedo).toBe(false);
   });
+
+  it('remembers a limited number of steps', () => {
+    const doc = new Doc('a');
+    const history = new History(doc, 3);
+    history.update([{ id: 's', fields: { kind: 'rect', x: 0 } }]);
+    for (let x = 1; x <= 5; x++) history.update([{ id: 's', fields: { x } }]);
+    let steps = 0;
+    while (history.canUndo) {
+      history.undo();
+      steps++;
+    }
+    expect(steps).toBe(3);
+    expect(doc.get('s')!.x).toBe(2);
+  });
 });
