@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { listBoards, resetConnection, saveBoard, saveContent } from '@/model/storage';
+import { listBoards, loadContent, resetConnection, saveBoard, saveContent } from '@/model/storage';
 import { Boards } from './Boards';
 
 const noop = () => {};
@@ -43,5 +43,15 @@ describe('Boards', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Удалить' }));
     await waitFor(() => expect(screen.queryByText('Старый план')).toBeNull());
     expect((await listBoards()).map((b) => b.id)).toEqual(['new']);
+  });
+
+  it('copies a board with its shapes', async () => {
+    await saveBoard({ id: 'a', title: 'План', createdAt: 1, updatedAt: 1, shapes: 1 });
+    await saveContent('a', [{ id: 's', fields: { kind: 'note', text: 'да' }, stamp: { clock: 1, peer: 'x' } }]);
+    render(<Boards scheme="light" setScheme={noop} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Копия «План»' }));
+    expect(await screen.findByText('План (копия)')).toBeInTheDocument();
+    const copy = (await listBoards()).find((b) => b.title === 'План (копия)')!;
+    expect(await loadContent(copy.id)).toHaveLength(1);
   });
 });

@@ -151,10 +151,15 @@
   position: relative;
 }
 
-.trash {
+.actions {
   position: absolute;
   right: 14px;
   bottom: 14px;
+  display: flex;
+  gap: 2px;
+}
+
+.trash {
   display: grid;
   place-items: center;
   width: 32px;
@@ -252,4 +257,18 @@
   border-radius: 10px;
   background: var(--accent-soft);
   color: var(--danger);
+}
+
+.search {
+  width: min(320px, 100%);
+  margin: -4px 0 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+}
+
+.search:focus {
+  outline: none;
+  border-color: var(--accent);
 }

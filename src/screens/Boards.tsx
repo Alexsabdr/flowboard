@@ -4,6 +4,7 @@ import { deleteBoard, listBoards, loadContent, saveBoard, saveContent, type Boar
 import { TEMPLATES, type Template } from '@/model/templates';
 import { BoardFileError, parseBoard } from '@/model/boardFile';
 import { Doc } from '@/model/doc';
+import { normalize } from '@/model/search';
 import { pickTextFile } from '@/lib/files';
 import { boardHref, go } from '@/lib/route';
 import type { Scheme } from '@/lib/scheme';
@@ -47,12 +48,23 @@ export function Boards({ scheme, setScheme }: { scheme: Scheme; setScheme: (s: S
   const [boards, setBoards] = useState<BoardMeta[] | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const shown = boards?.filter((b) => normalize(b.title).includes(normalize(query.trim()))) ?? null;
   const palette = useMemo(() => (scheme === 'dark' ? DARK : LIGHT), [scheme]);
 
   useEffect(() => {
     document.title = 'Flowboard — доски';
     listBoards().then(setBoards);
   }, []);
+
+  /** A copy to try something out on: same shapes, new id, "(копия)" in the title. */
+  const copy = async (b: BoardMeta) => {
+    const id = newId(8);
+    const now = Date.now();
+    await saveContent(id, await loadContent(b.id));
+    await saveBoard({ ...b, id, title: `${b.title} (копия)`, createdAt: now, updatedAt: now });
+    setBoards(await listBoards());
+  };
 
   const remove = async (id: string) => {
     await deleteBoard(id);
@@ -125,11 +137,21 @@ export function Boards({ scheme, setScheme }: { scheme: Scheme; setScheme: (s: S
           <h2 id="mine" className={styles.label}>
             Ваши доски {boards && boards.length > 0 && <span className={styles.total}>{boards.length}</span>}
           </h2>
+          {boards && boards.length > 5 && (
+            <input
+              type="search"
+              className={styles.search}
+              placeholder="Найти доску по названию"
+              aria-label="Найти доску по названию"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          )}
           {boards === null ? null : boards.length === 0 ? (
             <p className={styles.empty}>Пока ни одной. Начните с чистого листа или шаблона выше.</p>
           ) : (
             <ul className={styles.boards}>
-              {boards.map((b) => (
+              {shown!.map((b) => (
                 <li key={b.id} className={styles.card}>
                   <a href={boardHref(b.id)} className={styles.cardLink}>
                     <span className={styles.preview}>
@@ -151,14 +173,25 @@ export function Boards({ scheme, setScheme }: { scheme: Scheme; setScheme: (s: S
                       </button>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      className={styles.trash}
-                      aria-label={`Удалить «${b.title}»`}
-                      onClick={() => setConfirm(b.id)}
-                    >
-                      <Icon name="trash" size={18} />
-                    </button>
+                    <span className={styles.actions}>
+                      <button
+                        type="button"
+                        className={styles.trash}
+                        aria-label={`Копия «${b.title}»`}
+                        title="Сделать копию"
+                        onClick={() => copy(b)}
+                      >
+                        <Icon name="copy" size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.trash}
+                        aria-label={`Удалить «${b.title}»`}
+                        onClick={() => setConfirm(b.id)}
+                      >
+                        <Icon name="trash" size={18} />
+                      </button>
+                    </span>
                   )}
                 </li>
               ))}
