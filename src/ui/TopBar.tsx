@@ -106,7 +106,9 @@ export function TopBar({
 }) {
   const editor = useEditor();
   const palette = usePalette();
-  const { settings, count, saveState } = useEditorState();
+  const { settings, count, saveState, selection } = useEditorState();
+  // with something selected, export takes just that: the menu says so
+  const selected = selection.length > 0;
   // the selection if there is one, otherwise the whole board
   const exported = () => (editor.selection.size ? editor.selected() : editor.doc.shapes());
   const exportPng = async () => {
@@ -197,13 +199,13 @@ export function TopBar({
               </button>
               <hr />
               <button type="button" role="menuitem" onClick={() => (copyPng(), close())} disabled={count === 0}>
-                <Icon name="copy" /> Копировать картинкой
+                <Icon name="copy" /> {selected ? 'Копировать выбранное' : 'Копировать картинкой'}
               </button>
               <button type="button" role="menuitem" onClick={() => (exportPng(), close())} disabled={count === 0}>
-                <Icon name="download" /> Картинка PNG
+                <Icon name="download" /> {selected ? 'Выбранное в PNG' : 'Картинка PNG'}
               </button>
               <button type="button" role="menuitem" onClick={() => (exportSvg(), close())} disabled={count === 0}>
-                <Icon name="download" /> Вектор SVG
+                <Icon name="download" /> {selected ? 'Выбранное в SVG' : 'Вектор SVG'}
               </button>
               <button type="button" role="menuitem" onClick={() => (saveFile(), close())}>
                 <Icon name="download" /> Файл доски
