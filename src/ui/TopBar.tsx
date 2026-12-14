@@ -118,6 +118,11 @@ export function TopBar({
       fileName(title, 'svg'),
       new Blob([toSvg(exported(), editor.lookup, palette)], { type: 'image/svg+xml' }),
     );
+  // straight into the clipboard, for pasting into a chat or a document
+  const copyPng = async () => {
+    const blob = await toPng(exported(), editor.lookup, palette);
+    if (blob && 'ClipboardItem' in window) await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+  };
   const saveFile = () =>
     downloadBlob(
       fileName(title, 'flowboard.json'),
@@ -171,6 +176,9 @@ export function TopBar({
                 <span className={styles.check} />
               </button>
               <hr />
+              <button type="button" role="menuitem" onClick={() => (copyPng(), close())} disabled={count === 0}>
+                <Icon name="copy" /> Копировать картинкой
+              </button>
               <button type="button" role="menuitem" onClick={() => (exportPng(), close())} disabled={count === 0}>
                 <Icon name="download" /> Картинка PNG
               </button>
